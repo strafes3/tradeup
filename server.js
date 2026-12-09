@@ -1,0 +1,243 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const crypto = require('crypto');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+const PORT = Number(process.env.PORT || 3000);
+const MIN_BET = 100;             // 0.1 TON, единица = 0.001 TON
+const START_BALANCE = 100000;    // 100 TON для локального теста
+const MAX_PLAYERS = 5;
+const WAIT_SECOND_MS = 30_000;
+const BETTING_MS = 10_000;
+
+// ВАЖНО: память процесса — только для локального прототипа. После перезапуска
+// данные исчезнут. Для публикации нужны Telegram initData validation + PostgreSQL.
+const balances = new Map();
+const socketsByUser = new Map();
+const users = new Map();
+let round = freshRound();
+let waitingTimer = null;
+let countdownTimer = null;
+
+function freshRound() {
+  return { id: crypto.randomUUID(), status: 'waiting', players: [], deadline: null, winnerId: null };
+}
+function balanceOf(id) {
+  if (!balances.has(id)) balances.set(id, START_BALANCE);
+  return balances.get(id);
+}
+function publicRound() {
+  return {
+    id: round.id, status: round.status, deadline: round.deadline,
+    maxPlayers: MAX_PLAYERS,
+    players: round.players.map(p => ({ userId: p.userId, name: p.name, total: p.total }))
+  };
+}
+function emitState() { io.emit('round:state', publicRound()); }
+function emitWallet(userId) {
+  const socketIds = socketsByUser.get(userId) || new Set();
+  for (const id of socketIds) io.to(id).emit('wallet:state', { balance: balanceOf(userId), unit: 'mTON' });
+}
+function onlineCount() {
+  // уникальные пользователи с хотя бы одним активным сокетом
+  return socketsByUser.size;
+}
+function emitOnline() {
+  io.emit('online:count', { count: onlineCount() });
+}
+function clearTimers() {
+  if (waitingTimer) clearTimeout(waitingTimer);
+  if (countdownTimer) clearTimeout(countdownTimer);
+  waitingTimer = countdownTimer = null;
+}
+function startFreshRound() {
+  clearTimers();
+  round = freshRound();
+  emitState();
+}
+function refundRound(reason) {
+  for (const p of round.players) {
+    balances.set(p.userId, balanceOf(p.userId) + p.total);
+    emitWallet(p.userId);
+    for (const sid of (socketsByUser.get(p.userId) || [])) io.to(sid).emit('round:notice', { message: 'Ставка возвращена: второй игрок не присоединился за 30 секунд.' });
+  }
+  io.emit('round:cancelled', { reason });
+  startFreshRound();
+}
+function startCountdown() {
+  if (round.status !== 'waiting' || round.players.length < 2) return;
+  if (waitingTimer) clearTimeout(waitingTimer);
+  waitingTimer = null;
+  round.status = 'betting';
+  round.deadline = Date.now() + BETTING_MS;
+  emitState();
+  io.emit('round:countdown', { roundId: round.id, deadline: round.deadline });
+  countdownTimer = setTimeout(finishRound, BETTING_MS);
+}
+function pickWeightedWinner(players) {
+  // Шанс = ставка игрока / общий пул. Криптостойкий выбор.
+  const total = players.reduce((s, p) => s + p.total, 0);
+  if (total <= 0 || players.length === 0) return players[0] || null;
+  // randomInt(0, total) даёт [0 .. total-1]
+  let ticket = crypto.randomInt(0, total);
+  for (const p of players) {
+    ticket -= p.total;
+    if (ticket < 0) return p;
+  }
+  return players[players.length - 1];
+}
+
+function finishRound() {
+  if (round.status !== 'betting') return;
+  round.status = 'finished';
+  const totalPool = round.players.reduce((sum, p) => sum + p.total, 0);
+
+  // Победитель выбирается пропорционально ставкам
+  const winner = pickWeightedWinner(round.players);
+  if (!winner) return startFreshRound();
+
+  round.winnerId = winner.userId;
+  balances.set(winner.userId, balanceOf(winner.userId) + totalPool);
+  round.players.forEach(p => emitWallet(p.userId));
+
+  // seed нужен, чтобы все клиенты рисовали одинаковые свечи
+  const seed = crypto.randomInt(1, 2147483647);
+  io.emit('round:finished', {
+    roundId: round.id,
+    winnerId: winner.userId,
+    winnerName: winner.name,
+    pool: totalPool,
+    seed,
+    state: publicRound()
+  });
+  // Ждём окончания анимации (~7с) + показ результата (~3.5с)
+  setTimeout(startFreshRound, 11000);
+}
+function parseTelegramUser(initData, botToken) {
+  // Проверка подписи Telegram WebApp initData
+  if (!initData || !botToken) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash');
+    if (!hash) return null;
+    params.delete('hash');
+    const dataCheckString = [...params.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${v}`)
+      .join('\n');
+    const secret = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
+    const calculated = crypto.createHmac('sha256', secret).update(dataCheckString).digest('hex');
+    if (calculated !== hash) return null;
+    // auth_date не старше 24 часов
+    const authDate = Number(params.get('auth_date') || 0);
+    if (!authDate || Date.now() / 1000 - authDate > 86400) return null;
+    const userRaw = params.get('user');
+    if (!userRaw) return null;
+    const user = JSON.parse(userRaw);
+    if (!user.id) return null;
+    return {
+      id: String(user.id),
+      name: user.username ? `@${user.username}` : (user.first_name || `User${user.id}`)
+    };
+  } catch {
+    return null;
+  }
+}
+
+function identify(socket) {
+  const auth = socket.handshake.auth || {};
+
+  // 1) Telegram Mini App (основной путь для публикации)
+  const botToken = process.env.BOT_TOKEN || '';
+  if (auth.initData && botToken) {
+    const tgUser = parseTelegramUser(auth.initData, botToken);
+    if (tgUser) {
+      socket.data.displayName = tgUser.name;
+      return tgUser.id;
+    }
+  }
+
+  // 2) Локальный dev-режим
+  if (process.env.DEV_AUTH === 'true') {
+    const raw = String(auth.devUserId || '').trim();
+    if (/^[a-zA-Z0-9_-]{1,40}$/.test(raw)) {
+      socket.data.displayName = raw;
+      return raw;
+    }
+  }
+
+  return null;
+}
+function sendError(socket, message) { socket.emit('app:error', { message }); }
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'tradeup' }));
+
+io.on('connection', socket => {
+  const userId = identify(socket);
+  if (!userId) {
+    sendError(socket, 'Нет локального devUserId. Откройте страницу с ?devUserId=player1. Telegram-авторизацию подключим до публикации.');
+    socket.disconnect(true);
+    return;
+  }
+  const name = socket.data.displayName || userId;
+  users.set(userId, { name });
+  if (!socketsByUser.has(userId)) socketsByUser.set(userId, new Set());
+  socketsByUser.get(userId).add(socket.id);
+  socket.data.userId = userId;
+  socket.emit('server:ready', { message: 'TradeUp server connected', userId, name });
+  emitWallet(userId);
+  socket.emit('round:state', publicRound());
+  emitOnline();
+
+  socket.on('round:join', () => {
+    if (round.status === 'finished') return sendError(socket, 'Раунд завершается. Подождите следующий.');
+    if (round.players.some(p => p.userId === userId)) return socket.emit('round:joined', { roundId: round.id });
+    if (round.players.length >= MAX_PLAYERS) return sendError(socket, 'Раунд заполнен. Дождитесь следующего раунда.');
+    socket.emit('round:state', publicRound());
+  });
+
+  socket.on('bet:add', payload => {
+    const amount = Number(payload?.amount);
+    if (!Number.isSafeInteger(amount) || amount < MIN_BET) return sendError(socket, 'Минимальная ставка — 0.1 TON.');
+    if (!['waiting', 'betting'].includes(round.status)) return sendError(socket, 'Сейчас ставки закрыты.');
+    let player = round.players.find(p => p.userId === userId);
+    if (!player && round.players.length >= MAX_PLAYERS) return sendError(socket, 'Раунд заполнен. Дождитесь следующего раунда.');
+    if (player && round.status === 'waiting') return sendError(socket, 'Дождитесь второго игрока: добавление к ставке откроется после старта 10-секундного отсчёта.');
+    const balance = balanceOf(userId);
+    if (balance < amount) return sendError(socket, 'Недостаточно средств.');
+    balances.set(userId, balance - amount);
+    if (!player) {
+      player = { userId, name, total: 0 };
+      round.players.push(player);
+    }
+    player.total += amount;
+    emitWallet(userId);
+    socket.emit('bet:accepted', { amount, playerTotal: player.total, roundId: round.id });
+    emitState();
+    if (round.status === 'waiting' && round.players.length === 1) {
+      waitingTimer = setTimeout(() => {
+        if (round.status === 'waiting' && round.players.length === 1) refundRound('second_player_timeout');
+      }, WAIT_SECOND_MS);
+      io.emit('round:waiting_second', { deadline: Date.now() + WAIT_SECOND_MS });
+    } else if (round.status === 'waiting' && round.players.length >= 2) {
+      startCountdown();
+    }
+  });
+
+  socket.on('disconnect', () => {
+    const set = socketsByUser.get(userId);
+    if (set) {
+      set.delete(socket.id);
+      if (!set.size) socketsByUser.delete(userId);
+    }
+    emitOnline();
+  });
+});
+
+server.listen(PORT, () => console.log(`TradeUp server started: http://localhost:${PORT}`));
