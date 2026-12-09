@@ -113,6 +113,11 @@
     .info-btn { font-family:Georgia, 'Times New Roman', serif; font-style:italic; font-weight:700; font-size:18px; }
 
     .app > .overlay { position:absolute; inset:0; z-index:50; display:flex; }
+    .auth-gate { position:absolute; inset:0; z-index:1000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:28px; text-align:center; background:#080d18; }
+    .auth-gate-title { font-size:19px; font-weight:700; }
+    .auth-gate-message { max-width:280px; color:#a9acc8; font-size:13px; line-height:1.5; }
+    .access-toggle { display:none; align-items:center; gap:6px; height:30px; padding:0 10px; border-radius:16px; border:1px solid rgba(196,90,255,.5); background:rgba(125,34,232,.16); color:#e7c7ff; font-size:11px; font-weight:700; white-space:nowrap; }
+    .access-toggle.visible { display:flex; }
     .overlay.dim { background:rgba(2,5,12,.72); align-items:flex-end; }
     .overlay.full { background:#080d18; flex-direction:column; padding:10px 14px max(14px, env(safe-area-inset-bottom)); }
     .sheet { width:100%; max-height:88%; overflow-y:auto; -webkit-overflow-scrolling:touch; background:#121828; border-radius:22px 22px 0 0; padding:10px 18px max(20px, env(safe-area-inset-bottom)); border-top:1px solid rgba(255,255,255,.08); }
@@ -144,6 +149,12 @@
     <button class="header-action" aria-label="Настройки" title="Настройки">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg>
     </button>
+    <button id="accessToggle" class="access-toggle" type="button">🔒 Только я</button>
+  </div>
+  <div id="authGate" class="auth-gate">
+    <div style="font-size:34px">🔐</div>
+    <div id="authGateTitle" class="auth-gate-title">Проверяем доступ…</div>
+    <div id="authGateMessage" class="auth-gate-message">Подключаемся к TradeUp.</div>
   </div>
 
   <section id="profilePage" class="page flex-1 min-h-0 flex-col">
@@ -789,10 +800,36 @@
     tradeupSocket.emit('round:join');
   });
 
+  let tradeupAuthorized = false;
+  let isTradeUpAdmin = false;
+  let currentAccessMode = 'private';
+  const authGate = document.getElementById('authGate');
+  const authGateTitle = document.getElementById('authGateTitle');
+  const authGateMessage = document.getElementById('authGateMessage');
+  const accessToggle = document.getElementById('accessToggle');
+
   tradeupSocket.on('server:ready', data => {
     console.log(data.message, data.userId, data.name);
+    tradeupAuthorized = true;
+    isTradeUpAdmin = !!data.isAdmin;
     if (data.userId) myUserId = String(data.userId);
+    authGate.classList.add('hidden');
+    accessToggle.classList.toggle('visible', isTradeUpAdmin);
     setStatus('Подключено. Сделайте ставку');
+  });
+
+  tradeupSocket.on('access:state', data => {
+    if (!isTradeUpAdmin) return;
+    currentAccessMode = data.mode === 'public' ? 'public' : 'private';
+    accessToggle.textContent = currentAccessMode === 'public' ? '🌐 Для всех' : '🔒 Только я';
+    accessToggle.title = currentAccessMode === 'public' ? 'Нажмите, чтобы закрыть доступ' : 'Нажмите, чтобы открыть доступ всем';
+  });
+
+  accessToggle.addEventListener('click', () => {
+    if (!isTradeUpAdmin || !tradeupSocket.connected) return;
+    accessToggle.disabled = true;
+    tradeupSocket.emit('access:set', { mode: currentAccessMode === 'public' ? 'private' : 'public' });
+    setTimeout(() => { accessToggle.disabled = false; }, 500);
   });
 
   // Счётчик онлайна
@@ -992,12 +1029,24 @@
 
   tradeupSocket.on('app:error', data => {
     console.warn('TradeUp error:', data.message);
+    if (!tradeupAuthorized) {
+      authGateTitle.textContent = 'Доступ закрыт';
+      authGateMessage.textContent = data.message || 'Нет доступа к TradeUp.';
+      authGate.classList.remove('hidden');
+      return;
+    }
     setStatus(data.message || 'Ошибка');
   });
 
   tradeupSocket.on('disconnect', () => {
     console.warn('TradeUp: соединение потеряно');
-    setStatus('Соединение потеряно…');
+    if (!tradeupAuthorized) {
+      authGateTitle.textContent = 'Нет доступа';
+      authGateMessage.textContent = 'Откройте TradeUp через Telegram. Если режим приватный, войти может только владелец.';
+      authGate.classList.remove('hidden');
+    } else {
+      setStatus('Соединение потеряно…');
+    }
     clearClientTimers();
   });
 </script>

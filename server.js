@@ -21,6 +21,9 @@ const balances = new Map();
 const socketsByUser = new Map();
 const users = new Map();
 let round = freshRound();
+// После каждого перезапуска доступ автоматически закрыт для всех, кроме владельца.
+let accessMode = 'private';
+const adminTelegramId = String(process.env.ADMIN_TELEGRAM_ID || '').trim();
 let waitingTimer = null;
 let countdownTimer = null;
 
@@ -157,7 +160,10 @@ function identify(socket) {
   if (auth.initData && botToken) {
     const tgUser = parseTelegramUser(auth.initData, botToken);
     if (tgUser) {
+      const isAdmin = !!adminTelegramId && tgUser.id === adminTelegramId;
+      if (!isAdmin && accessMode !== 'public') return null;
       socket.data.displayName = tgUser.name;
+      socket.data.isAdmin = isAdmin;
       return tgUser.id;
     }
   }
@@ -181,7 +187,9 @@ app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'tradeup' })
 io.on('connection', socket => {
   const userId = identify(socket);
   if (!userId) {
-    sendError(socket, 'Нет локального devUserId. Откройте страницу с ?devUserId=player1. Telegram-авторизацию подключим до публикации.');
+    sendError(socket, accessMode === 'private'
+      ? 'TradeUp сейчас работает в приватном режиме.'
+      : 'Не удалось подтвердить Telegram-аккаунт. Откройте приложение через Telegram.');
     socket.disconnect(true);
     return;
   }
@@ -190,7 +198,28 @@ io.on('connection', socket => {
   if (!socketsByUser.has(userId)) socketsByUser.set(userId, new Set());
   socketsByUser.get(userId).add(socket.id);
   socket.data.userId = userId;
-  socket.emit('server:ready', { message: 'TradeUp server connected', userId, name });
+  socket.emit('server:ready', { message: 'TradeUp server connected', userId, name, isAdmin: !!socket.data.isAdmin });
+  if (socket.data.isAdmin) socket.emit('access:state', { mode: accessMode });
+
+  // Менять режим доступа может только владелец с подтверждённым Telegram initData.
+  socket.on('access:set', payload => {
+    if (!socket.data.isAdmin || userId !== adminTelegramId) return;
+    const nextMode = payload?.mode === 'public' ? 'public' : 'private';
+    if (nextMode === accessMode) {
+      socket.emit('access:state', { mode: accessMode });
+      return;
+    }
+    accessMode = nextMode;
+    socket.emit('access:state', { mode: accessMode });
+    if (accessMode === 'private') {
+      // Немедленно отключаем всех, кроме владельца. Новые подключения тоже будут отклонены.
+      for (const [connectedUserId, socketIds] of socketsByUser.entries()) {
+        if (connectedUserId === adminTelegramId) continue;
+        for (const sid of socketIds) io.to(sid).emit('app:error', { message: 'Владелец закрыл доступ к TradeUp.' });
+        for (const sid of socketIds) io.sockets.sockets.get(sid)?.disconnect(true);
+      }
+    }
+  });
   emitWallet(userId);
   socket.emit('round:state', publicRound());
   emitOnline();
