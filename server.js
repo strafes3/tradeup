@@ -20,6 +20,7 @@ const BETTING_MS = 10_000;
 const balances = new Map();
 const socketsByUser = new Map();
 const users = new Map();
+const referrals = new Map();
 let round = freshRound();
 // После каждого перезапуска доступ автоматически закрыт для всех, кроме владельца.
 let accessMode = 'private';
@@ -145,7 +146,8 @@ function parseTelegramUser(initData, botToken) {
     if (!user.id) return null;
     return {
       id: String(user.id),
-      name: user.username ? `@${user.username}` : (user.first_name || `User${user.id}`)
+      name: user.username ? `@${user.username}` : (user.first_name || `User${user.id}`),
+      referrerId: String(params.get('start_param') || '').match(/^ref_(\\d+)$/)?.[1] || null
     };
   } catch {
     return null;
@@ -164,6 +166,7 @@ function identify(socket) {
       if (!isAdmin && accessMode !== 'public') return null;
       socket.data.displayName = tgUser.name;
       socket.data.isAdmin = isAdmin;
+      socket.data.referrerId = tgUser.referrerId;
       return tgUser.id;
     }
   }
@@ -183,6 +186,10 @@ function sendError(socket, message) { socket.emit('app:error', { message }); }
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'tradeup' }));
+app.get('/config', (_req, res) => res.json({
+  botUsername: String(process.env.BOT_USERNAME || '').replace(/^@/, ''),
+  miniAppShortName: String(process.env.MINI_APP_SHORT_NAME || '')
+}));
 
 io.on('connection', socket => {
   const userId = identify(socket);
@@ -194,7 +201,16 @@ io.on('connection', socket => {
     return;
   }
   const name = socket.data.displayName || userId;
+  const isNewUser = !users.has(userId);
   users.set(userId, { name });
+  const referrerId = String(socket.data.referrerId || '');
+  if (isNewUser && referrerId && referrerId !== userId && users.has(referrerId)) {
+    if (!referrals.has(referrerId)) referrals.set(referrerId, new Map());
+    referrals.get(referrerId).set(userId, { userId, name });
+    for (const sid of (socketsByUser.get(referrerId) || [])) {
+      io.to(sid).emit('referrals:state', { users: [...referrals.get(referrerId).values()] });
+    }
+  }
   if (!socketsByUser.has(userId)) socketsByUser.set(userId, new Set());
   socketsByUser.get(userId).add(socket.id);
   socket.data.userId = userId;
@@ -222,7 +238,11 @@ io.on('connection', socket => {
   });
   emitWallet(userId);
   socket.emit('round:state', publicRound());
+  socket.emit('referrals:state', { users: [...(referrals.get(userId)?.values() || [])] });
   emitOnline();
+  socket.on('referrals:get', () => {
+    socket.emit('referrals:state', { users: [...(referrals.get(userId)?.values() || [])] });
+  });
 
   socket.on('round:join', () => {
     if (round.status === 'finished') return sendError(socket, 'Раунд завершается. Подождите следующий.');

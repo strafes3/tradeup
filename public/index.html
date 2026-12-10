@@ -99,7 +99,7 @@
     @media (max-height:700px) { .chart-stage { min-height:260px; } .trade-controls { padding-top:8px; } .bet-option, .nft-option { height:42px; } .place-bet { height:50px; } }
 
     /* ===== v4: i-кнопка, бесплатный прокрут, NFT-ставка, модалки ===== */
-    .bet-grid { display:grid; grid-template-columns:repeat(4,1fr) 1.35fr; gap:8px; margin-bottom:12px; }
+    .bet-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
     .bet-option { padding:0 2px; }
     .nft-option { height:48px; border-radius:16px; font-weight:600; font-size:13px; color:#c8fbf1; padding:0 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       background:linear-gradient(135deg, rgba(0,210,170,.22), rgba(90,120,255,.24)); border:1px solid rgba(90,225,205,.55); }
@@ -290,7 +290,7 @@
           <canvas id="roundCanvas"></canvas>
           <div class="single-candle" aria-label="Одна небольшая зеленая свеча"></div>
           <div id="playerList" class="player-list"></div>
-          <div id="roundStatus" class="round-status">Тестовый режим: сделайте ставку</div>
+          <div id="roundStatus" class="round-status">Ожидание игроков…</div>
         </div>
 
         <div class="trade-controls px-4 pt-3 pb-3">
@@ -303,7 +303,7 @@
             <button class="bet-option" data-bet="5">5 💎</button>
             <button class="bet-option" data-bet="10">10 💎</button>
             <button class="bet-option" data-bet="Max">Max</button>
-            <button class="nft-option" id="nftBtn" onclick="openNft()">🎁 NFT</button>
+            <button class="bet-option" id="manualBetBtn" type="button" style="border-color:rgba(196,90,255,.55);color:#e7c7ff">✎ Сумма</button>
           </div>
           <button id="placeBet" class="place-bet w-full"><span>💎</span> Place a Bet <b id="betAmount">0.5</b> TON</button>
         </div>
@@ -374,8 +374,49 @@
     <div id="spinStatus" class="spin-status"></div>
     <button id="spinBtn" class="spin-btn" onclick="startSpin()">🎁 Крутить бесплатно</button>
   </div>
+  <div id="manualBetModal" class="overlay dim hidden" onclick="if(event.target===this)closeManualBet()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-lg font-bold">Своя сумма ставки</div>
+        <button class="sheet-close" onclick="closeManualBet()" aria-label="Закрыть">✕</button>
+      </div>
+      <label for="manualBetInput" class="text-xs text-white/55 block mb-2">Сумма в TON · минимум 0.1 TON</label>
+      <input id="manualBetInput" type="number" min="0.1" step="0.001" inputmode="decimal" placeholder="Например, 1.25"
+        class="w-full rounded-xl px-4 py-3 text-white outline-none mb-3" style="background:#192235;border:1px solid rgba(255,255,255,.12)" />
+      <button id="saveManualBet" class="place-bet w-full">Подтвердить сумму</button>
+    </div>
+  </div>
+  <div id="inventoryInfoModal" class="overlay dim hidden" onclick="if(event.target===this)closeInventoryInfo()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-lg font-bold">Инвентарь</div>
+        <button class="sheet-close" onclick="closeInventoryInfo()" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="info-p">NFT-ставки пока недоступны. Возможность использовать подарки в игре появится позже.</p>
+    </div>
+  </div>
+  <div id="referralsModal" class="overlay dim hidden" onclick="if(event.target===this)closeReferrals()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-lg font-bold">Рефералы</div>
+        <button class="sheet-close" onclick="closeReferrals()" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="text-xs text-white/50 mb-2">Ваша персональная ссылка</div>
+      <div class="flex items-center gap-2 rounded-xl p-2 mb-4" style="background:#192235;border:1px solid rgba(255,255,255,.08)">
+        <div id="referralLinkText" class="flex-1 min-w-0 text-xs text-white/80 break-all">Ссылка будет доступна после настройки бота</div>
+        <button id="copyReferralBtn" class="px-3 py-2 rounded-lg text-xs font-semibold" style="background:#7020c8">Копировать</button>
+      </div>
+      <div class="text-sm font-semibold mb-2">Приглашённые пользователи</div>
+      <div id="referralUsers" class="text-sm text-white/50 py-4 text-center">Пока никого нет</div>
+    </div>
+  </div>
 </div>
 <script>
+  let tradeupReferralConfig = { botUsername: '', miniAppShortName: '' };
+  fetch('/config').then(r => r.json()).then(c => { tradeupReferralConfig = c || tradeupReferralConfig; }).catch(() => {});
   const tg = window.Telegram?.WebApp;
   if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#080d18'); tg.setBackgroundColor('#080d18'); }
   const user = tg?.initDataUnsafe?.user;
@@ -394,14 +435,56 @@
     document.getElementById('tradeTab').classList.toggle('active', isTrade);
     document.getElementById('profileTab').classList.toggle('active', !isTrade);
   }
+
+  function closeInventoryInfo() { document.getElementById('inventoryInfoModal').classList.add('hidden'); }
+  document.getElementById('inventoryMenuBtn')?.addEventListener('click', () => document.getElementById('inventoryInfoModal').classList.remove('hidden'));
+  function closeReferrals() { document.getElementById('referralsModal').classList.add('hidden'); }
+  document.getElementById('referralsMenuBtn')?.addEventListener('click', () => {
+    document.getElementById('referralsModal').classList.remove('hidden');
+    const botUsername = tradeupReferralConfig.botUsername || '';
+    const appShortName = tradeupReferralConfig.miniAppShortName || '';
+    const linkEl = document.getElementById('referralLinkText');
+    const myId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+    if (botUsername && appShortName && myId) linkEl.textContent = `https://t.me/${botUsername}/${appShortName}?startapp=ref_${myId}`;
+    else linkEl.textContent = 'Ссылка появится после настройки BOT_USERNAME и MINI_APP_SHORT_NAME в Railway.';
+  });
+  document.getElementById('copyReferralBtn')?.addEventListener('click', async () => {
+    const value = document.getElementById('referralLinkText').textContent;
+    if (!value.startsWith('https://')) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      document.getElementById('copyReferralBtn').textContent = 'Скопировано';
+    } catch { alert('Не удалось скопировать ссылку.'); }
+  });
   document.querySelectorAll('.bet-option').forEach(button => {
     button.addEventListener('click', () => {
       document.querySelectorAll('.bet-option').forEach(item => item.classList.remove('selected'));
       button.classList.add('selected');
+      if (button.id !== 'manualBetBtn') customBetAmount = null;
       document.getElementById('betAmount').textContent = button.dataset.bet;
       selectedNft = null; updateNftBtn();
     });
   });
+  let customBetAmount = null;
+  function closeManualBet() { document.getElementById('manualBetModal').classList.add('hidden'); }
+  document.getElementById('manualBetBtn')?.addEventListener('click', () => {
+    document.getElementById('manualBetInput').value = customBetAmount ?? '';
+    document.getElementById('manualBetModal').classList.remove('hidden');
+  });
+  document.getElementById('saveManualBet')?.addEventListener('click', () => {
+    const value = Number(String(document.getElementById('manualBetInput').value).replace(',', '.'));
+    if (!Number.isFinite(value) || value < 0.1 || value > 100000) {
+      alert('Введите корректную сумму не меньше 0.1 TON.');
+      return;
+    }
+    customBetAmount = Math.round(value * 1000) / 1000;
+    document.querySelectorAll('.bet-option').forEach(item => item.classList.remove('selected'));
+    document.getElementById('manualBetBtn').classList.add('selected');
+    document.getElementById('betAmount').textContent = String(customBetAmount);
+    selectedNft = null;
+    closeManualBet();
+  });
+
   // ===== ТЕСТОВЫЙ РАУНД =====
   // Деньги считаются в тысячных долях TON (1 = 0.001 TON, целые числа), чтобы не было ошибок округления.
   const COUNTDOWN_MS = 10000, CHART_MS = 7000, RESULT_MS = 5000, CANDLES = 28;
@@ -492,7 +575,7 @@
     rows.forEach((row, i) => row.style.top = y[i] + 'px');
   }
 
-  const idle = [{ name: 'Игрок 1', bet: 1 }, { name: 'Игрок 2', bet: 1 }, { name: 'Игрок 3', bet: 1 }];
+  const idle = [];
 
   // progress: сколько свечей уже нарисовано (дробное число = свеча в движении)
   function draw(progress) {
@@ -536,7 +619,7 @@
   }
 
   function setStatus(text, big) { $('roundStatus').textContent = text; $('roundStatus').classList.toggle('big', !!big); }
-  function lockControls(on) { document.querySelectorAll('.bet-option, .nft-option, #placeBet').forEach(b => b.disabled = on); }
+  function lockControls(on) { document.querySelectorAll('.bet-option, #placeBet').forEach(b => b.disabled = on); }
 
   // ===== СЕРВЕРНАЯ СТАВКА (локальная логика раунда отключена) =====
   function placeBet() {
@@ -549,7 +632,9 @@
     if (!choiceEl) return;
     const choice = choiceEl.dataset.bet;
     let amount;
-    if (choice === 'Max') {
+    if (choiceEl.id === 'manualBetBtn' && customBetAmount !== null) {
+      amount = Math.round(customBetAmount * 1000);
+    } else if (choice === 'Max') {
       amount = balance; // уже в mTON
     } else {
       amount = Math.round(Number(choice) * 1000); // 0.5 → 500
@@ -616,7 +701,7 @@
     $('roundPlayers').textContent = '0';
     document.querySelector('.single-candle').classList.remove('hidden');
     document.querySelector('.center-line').classList.remove('hidden');
-    setStatus('Тестовый режим: сделайте ставку');
+    setStatus('Ожидание игроков…');
     draw(0);
   }
 
@@ -653,6 +738,7 @@
 
   function updateNftBtn() {
     const b = $('nftBtn');
+    if (!b) return; // NFT-ставка скрыта до запуска функции
     b.classList.toggle('selected', !!selectedNft);
     b.textContent = selectedNft ? `${selectedNft.emoji} ${fmt(giftValue(selectedNft))}` : '🎁 NFT';
     if (selectedNft) {
@@ -837,6 +923,32 @@
     const el = document.getElementById('onlineCount');
     if (el) el.textContent = String(data.count ?? 0);
   });
+  document.getElementById('referralsMenuBtn')?.addEventListener('click', () => {
+    if (tradeupSocket.connected) tradeupSocket.emit('referrals:get');
+  });
+  tradeupSocket.on('referrals:state', data => {
+    const list = document.getElementById('referralUsers');
+    if (!list) return;
+    list.replaceChildren();
+    const invited = Array.isArray(data.users) ? data.users : [];
+    if (!invited.length) {
+      list.textContent = 'Пока никого нет';
+      return;
+    }
+    invited.forEach((person, index) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between py-2 border-b border-white/5';
+      const name = document.createElement('span');
+      name.className = 'text-white/85';
+      name.textContent = person.name || person.userId || 'Пользователь';
+      const number = document.createElement('span');
+      number.className = 'text-white/40 text-xs';
+      number.textContent = `#${index + 1}`;
+      row.append(name, number);
+      list.append(row);
+    });
+  });
+
 
   // Баланс с сервера (в mTON)
   tradeupSocket.on('wallet:state', data => {
@@ -1029,13 +1141,19 @@
 
   tradeupSocket.on('app:error', data => {
     console.warn('TradeUp error:', data.message);
-    if (!tradeupAuthorized) {
+    const message = data.message || 'Нет доступа к TradeUp.';
+    // Если владелец закрыл доступ, блокируем уже открытое приложение,
+    // а не только показываем сообщение о потере соединения.
+    if (!tradeupAuthorized || message.includes('Владелец закрыл доступ')) {
+      tradeupAuthorized = false;
+      isTradeUpAdmin = false;
+      accessToggle.classList.remove('visible');
       authGateTitle.textContent = 'Доступ закрыт';
-      authGateMessage.textContent = data.message || 'Нет доступа к TradeUp.';
+      authGateMessage.textContent = message;
       authGate.classList.remove('hidden');
       return;
     }
-    setStatus(data.message || 'Ошибка');
+    setStatus(message);
   });
 
   tradeupSocket.on('disconnect', () => {
