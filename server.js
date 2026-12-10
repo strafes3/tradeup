@@ -147,7 +147,7 @@ function parseTelegramUser(initData, botToken) {
     return {
       id: String(user.id),
       name: user.username ? `@${user.username}` : (user.first_name || `User${user.id}`),
-      referrerId: String(params.get('start_param') || '').match(/^ref_(\\d+)$/)?.[1] || null
+      referrerId: String(params.get('start_param') || '').match(/^ref_(\d+)$/)?.[1] || null
     };
   } catch {
     return null;
@@ -204,7 +204,7 @@ io.on('connection', socket => {
   const isNewUser = !users.has(userId);
   users.set(userId, { name });
   const referrerId = String(socket.data.referrerId || '');
-  if (isNewUser && referrerId && referrerId !== userId && users.has(referrerId)) {
+  if (isNewUser && /^\d+$/.test(referrerId) && referrerId !== userId) {
     if (!referrals.has(referrerId)) referrals.set(referrerId, new Map());
     referrals.get(referrerId).set(userId, { userId, name });
     for (const sid of (socketsByUser.get(referrerId) || [])) {
