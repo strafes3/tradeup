@@ -982,17 +982,13 @@
     showBalance();
   });
 
-  // --- Вспомогательные функции для серверного состояния ---
-  let waitingDeadline = null;
-  let countdownDeadline = null;
-  let waitingTimerId = null;
-  let countdownTimerId = null;
+  // --- Таймер раунда: единственный источник времени — сервер ---
+  let activeClockRoundId = null;
+  let activeClockStatus = null;
 
   function clearClientTimers() {
-    if (waitingTimerId) clearInterval(waitingTimerId);
-    if (countdownTimerId) clearInterval(countdownTimerId);
-    waitingTimerId = countdownTimerId = null;
-    waitingDeadline = countdownDeadline = null;
+    activeClockRoundId = null;
+    activeClockStatus = null;
   }
 
   let animating = false; // true пока идёт анимация свечей
@@ -1020,43 +1016,22 @@
     draw(0);
   }
 
-  // Общее состояние раунда
-  function startWaitingClock(deadline) {
-    if (!deadline) return;
-    if (waitingDeadline === deadline && waitingTimerId) return;
-    clearClientTimers();
-    waitingDeadline = deadline;
-    const tick = () => {
-      const left = Math.max(0, Math.ceil((waitingDeadline - Date.now()) / 1000));
+  function showServerClock(status, seconds, roundId) {
+    if (animating) return;
+    if (roundId) activeClockRoundId = roundId;
+    activeClockStatus = status;
+
+    const left = Math.max(0, Number(seconds) || 0);
+    if (status === 'waiting') {
       setStatus(`Ожидаем второго игрока… ${left}с`);
-      if (left <= 0) {
-        clearInterval(waitingTimerId);
-        waitingTimerId = null;
-      }
-    };
-    tick();
-    waitingTimerId = setInterval(tick, 250);
+    } else if (status === 'betting') {
+      // Не показываем «завершён» на нуле: сервер сам закроет приём ставок
+      // и пришлёт событие завершения раунда.
+      setStatus(`Приём ставок: ${left}с`);
+    }
   }
 
-  function startBettingClock(deadline) {
-    if (!deadline) return;
-    if (countdownDeadline === deadline && countdownTimerId) return;
-    clearClientTimers();
-    countdownDeadline = deadline;
-    const tick = () => {
-      const left = Math.max(0, Math.ceil((countdownDeadline - Date.now()) / 1000));
-      if (left > 0) {
-        setStatus(`Приём ставок: ${left}с`);
-      } else {
-        setStatus('Приём ставок завершён');
-        clearInterval(countdownTimerId);
-        countdownTimerId = null;
-      }
-    };
-    tick();
-    countdownTimerId = setInterval(tick, 250);
-  }
-
+  // Общее состояние раунда
   tradeupSocket.on('round:state', data => {
     console.log('round:state', data);
     if (animating) return;
@@ -1066,27 +1041,34 @@
       setStatus('Ожидание игроков…');
       lockControls(false);
       clearClientTimers();
-    } else if (data.status === 'waiting' && data.deadline) {
-      startWaitingClock(data.deadline);
-    } else if (data.status === 'betting' && data.deadline) {
-      startBettingClock(data.deadline);
+    } else if (data.status === 'waiting') {
+      showServerClock(data.status, data.remainingMs != null
+        ? Math.ceil(data.remainingMs / 1000)
+        : Math.ceil(Math.max(0, (data.deadline || 0) - Date.now()) / 1000), data.id);
+    } else if (data.status === 'betting') {
+      showServerClock(data.status, data.remainingMs != null
+        ? Math.ceil(data.remainingMs / 1000)
+        : Math.ceil(Math.max(0, (data.deadline || 0) - Date.now()) / 1000), data.id);
     }
   });
 
-  // 30-секундное ожидание второго игрока
-  tradeupSocket.on('round:waiting_second', data => {
-    startWaitingClock(data.deadline);
+  // Сервер рассылает обоим игрокам одинаковый остаток времени.
+  tradeupSocket.on('round:clock', data => {
+    showServerClock(data.status, data.remainingSeconds, data.roundId);
   });
 
-  // 10-секундный приём ставок
+  // Совместимость с событиями запуска фаз: отображаем время, рассчитанное сервером.
+  tradeupSocket.on('round:waiting_second', data => {
+    if (data.remainingSeconds != null) showServerClock('waiting', data.remainingSeconds, data.roundId);
+  });
   tradeupSocket.on('round:countdown', data => {
-    startBettingClock(data.deadline);
+    if (data.remainingSeconds != null) showServerClock('betting', data.remainingSeconds, data.roundId);
   });
 
   tradeupSocket.on('bet:accepted', data => {
     console.log('Ставка принята', data);
     // Не затираем статус большим текстом — только если сейчас нет активного отсчёта
-    if (!waitingDeadline && !countdownDeadline) {
+    if (!activeClockStatus) {
       setStatus(`Ставка ${fmt(data.amount)} TON принята`);
     }
   });

@@ -27,6 +27,7 @@ let accessMode = 'private';
 const adminTelegramId = String(process.env.ADMIN_TELEGRAM_ID || '').trim();
 let waitingTimer = null;
 let countdownTimer = null;
+const clockBroadcastTimer = setInterval(emitClock, 250);
 
 function freshRound() {
   return { id: crypto.randomUUID(), status: 'waiting', players: [], deadline: null, winnerId: null };
@@ -35,14 +36,31 @@ function balanceOf(id) {
   if (!balances.has(id)) balances.set(id, START_BALANCE);
   return balances.get(id);
 }
+function remainingMs() {
+  if (!round.deadline || !['waiting', 'betting'].includes(round.status)) return 0;
+  return Math.max(0, round.deadline - Date.now());
+}
 function publicRound() {
   return {
     id: round.id, status: round.status, deadline: round.deadline,
+    remainingMs: remainingMs(),
     maxPlayers: MAX_PLAYERS,
     players: round.players.map(p => ({ userId: p.userId, name: p.name, total: p.total }))
   };
 }
-function emitState() { io.emit('round:state', publicRound()); }
+function emitClock() {
+  if (!round.deadline || round.players.length === 0 || !['waiting', 'betting'].includes(round.status)) return;
+  io.emit('round:clock', {
+    roundId: round.id,
+    status: round.status,
+    remainingMs: remainingMs(),
+    remainingSeconds: Math.ceil(remainingMs() / 1000)
+  });
+}
+function emitState() {
+  io.emit('round:state', publicRound());
+  emitClock();
+}
 function emitWallet(userId) {
   const socketIds = socketsByUser.get(userId) || new Set();
   for (const id of socketIds) io.to(id).emit('wallet:state', { balance: balanceOf(userId), unit: 'mTON' });
