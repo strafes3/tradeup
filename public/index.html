@@ -246,7 +246,6 @@
         </div>
         <div class="profile-balance-foot">
           <div><span>Игровая валюта</span><b>TON</b></div>
-          <div><span>Статус</span><b>Участник TradeUp</b></div>
         </div>
       </div>
 
@@ -1022,53 +1021,66 @@
   }
 
   // Общее состояние раунда
-  tradeupSocket.on('round:state', data => {
-    console.log('round:state', data);
-    if (animating) return; // не мешаем анимации
-
-    updatePlayersFromServer(data.players);
-
-    if (!data.players || data.players.length === 0) {
-      setStatus('Ожидание игроков…');
-      lockControls(false);
-      clearClientTimers();
-    } else if (data.status === 'waiting') {
-      // статус будет обновляться таймером waiting_second
-    } else if (data.status === 'betting') {
-      // статус будет обновляться таймером countdown
-    } else if (data.status === 'finished') {
-      // ждём round:finished
-    }
-  });
-
-  // 30-секундное ожидание второго игрока — мелкий текст сверху
-  tradeupSocket.on('round:waiting_second', data => {
+  function startWaitingClock(deadline) {
+    if (!deadline) return;
+    if (waitingDeadline === deadline && waitingTimerId) return;
     clearClientTimers();
-    waitingDeadline = data.deadline;
+    waitingDeadline = deadline;
     const tick = () => {
       const left = Math.max(0, Math.ceil((waitingDeadline - Date.now()) / 1000));
       setStatus(`Ожидаем второго игрока… ${left}с`);
-      if (left <= 0) clearClientTimers();
+      if (left <= 0) {
+        clearInterval(waitingTimerId);
+        waitingTimerId = null;
+      }
     };
     tick();
     waitingTimerId = setInterval(tick, 250);
-  });
+  }
 
-  // 10-секундный приём ставок
-  tradeupSocket.on('round:countdown', data => {
+  function startBettingClock(deadline) {
+    if (!deadline) return;
+    if (countdownDeadline === deadline && countdownTimerId) return;
     clearClientTimers();
-    countdownDeadline = data.deadline;
+    countdownDeadline = deadline;
     const tick = () => {
       const left = Math.max(0, Math.ceil((countdownDeadline - Date.now()) / 1000));
       if (left > 0) {
         setStatus(`Приём ставок: ${left}с`);
       } else {
-        setStatus('Ставки закрыты');
-        clearClientTimers();
+        setStatus('Приём ставок завершён');
+        clearInterval(countdownTimerId);
+        countdownTimerId = null;
       }
     };
     tick();
     countdownTimerId = setInterval(tick, 250);
+  }
+
+  tradeupSocket.on('round:state', data => {
+    console.log('round:state', data);
+    if (animating) return;
+
+    updatePlayersFromServer(data.players);
+    if (!data.players || data.players.length === 0) {
+      setStatus('Ожидание игроков…');
+      lockControls(false);
+      clearClientTimers();
+    } else if (data.status === 'waiting' && data.deadline) {
+      startWaitingClock(data.deadline);
+    } else if (data.status === 'betting' && data.deadline) {
+      startBettingClock(data.deadline);
+    }
+  });
+
+  // 30-секундное ожидание второго игрока
+  tradeupSocket.on('round:waiting_second', data => {
+    startWaitingClock(data.deadline);
+  });
+
+  // 10-секундный приём ставок
+  tradeupSocket.on('round:countdown', data => {
+    startBettingClock(data.deadline);
   });
 
   tradeupSocket.on('bet:accepted', data => {

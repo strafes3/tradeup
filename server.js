@@ -268,14 +268,19 @@ io.on('connection', socket => {
     player.total += amount;
     emitWallet(userId);
     socket.emit('bet:accepted', { amount, playerTotal: player.total, roundId: round.id });
-    emitState();
     if (round.status === 'waiting' && round.players.length === 1) {
+      // Срок ожидания хранится в состоянии раунда, чтобы подключившийся позже
+      // второй игрок получил тот же самый остаток времени, а не новый отсчёт.
+      round.deadline = Date.now() + WAIT_SECOND_MS;
       waitingTimer = setTimeout(() => {
         if (round.status === 'waiting' && round.players.length === 1) refundRound('second_player_timeout');
       }, WAIT_SECOND_MS);
-      io.emit('round:waiting_second', { deadline: Date.now() + WAIT_SECOND_MS });
+      emitState();
+      io.emit('round:waiting_second', { deadline: round.deadline });
     } else if (round.status === 'waiting' && round.players.length >= 2) {
       startCountdown();
+    } else {
+      emitState();
     }
   });
 
