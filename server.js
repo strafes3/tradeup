@@ -312,4 +312,7 @@ io.on('connection', socket => {
   });
 });
 
-server.listen(PORT, () => console.log(`TradeUp server started: http://localhost:${PORT}`));
+server.listen(PORT, () => {
+  console.log(`TradeUp server started: http://localhost:${PORT}`);
+  require('./telegram-bot').startTelegramBot();
+});
