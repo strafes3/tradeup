@@ -205,11 +205,94 @@
     #referralUsers { font-size:14px; }
     @media (max-height:700px) { .profile-hero { padding:15px 16px; } .profile-userline { margin-top:9px; } .profile-balance { padding:14px; } }
 
+
+    /* TRADEUP / DARK LIQUID GLASS */
+    :root { color-scheme: dark; }
+    html, body { background:#070a10; }
+    .app {
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(73,116,166,.20), transparent 34%),
+        radial-gradient(ellipse at 88% 28%, rgba(39,180,145,.13), transparent 31%),
+        radial-gradient(ellipse at 52% 100%, rgba(100,75,170,.15), transparent 38%),
+        #080b12;
+    }
+    .app:before {
+      opacity:1;
+      background:
+        linear-gradient(125deg,rgba(255,255,255,.025),transparent 28%,rgba(255,255,255,.012) 62%,transparent),
+        radial-gradient(ellipse at 50% -20%,rgba(150,190,255,.12),transparent 48%);
+    }
+    .card, .profile-balance, .profile-stat, .profile-menu-item, .recent-wins,
+    .chart-stage, .modal-card, .overlay > div, .daily-panel {
+      background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 48%,rgba(255,255,255,.018)) !important;
+      border:1px solid rgba(220,235,255,.12) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 14px 36px rgba(0,0,0,.24), 0 1px 0 rgba(255,255,255,.025);
+      -webkit-backdrop-filter:blur(22px) saturate(145%);
+      backdrop-filter:blur(22px) saturate(145%);
+    }
+    .chart-stage {
+      border-radius:24px !important;
+      background:
+        radial-gradient(ellipse at 22% 30%,rgba(0,230,165,.13),transparent 32%),
+        radial-gradient(ellipse at 78% 72%,rgba(78,133,255,.13),transparent 34%),
+        linear-gradient(145deg,rgba(20,32,49,.68),rgba(8,13,23,.55)) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.13), inset 0 0 55px rgba(105,157,220,.045), 0 22px 55px rgba(0,0,0,.34);
+    }
+    .trade-controls {
+      background:linear-gradient(180deg,rgba(8,12,20,.02),rgba(8,12,20,.92) 28%,#080b12 100%) !important;
+      padding-top:10px;
+    }
+    .bet-option {
+      background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.045)) !important;
+      border:1px solid rgba(220,235,255,.14) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 18px rgba(0,0,0,.20);
+      border-radius:15px !important;
+      transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s,background .2s,box-shadow .2s !important;
+    }
+    .bet-option.selected {
+      background:linear-gradient(135deg,rgba(93,220,184,.28),rgba(72,134,202,.22)) !important;
+      border-color:rgba(132,238,211,.62) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 24px rgba(71,210,177,.16) !important;
+    }
+    .place-bet {
+      background:linear-gradient(105deg,#287d70,#269b86 48%,#367d9e) !important;
+      border:1px solid rgba(177,255,235,.42) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 30px rgba(20,154,127,.23),0 0 28px rgba(65,201,170,.13) !important;
+      border-radius:19px !important;
+      transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s,box-shadow .16s !important;
+    }
+    .bottom-nav {
+      background:rgba(8,12,20,.78) !important;
+      border-top:1px solid rgba(220,235,255,.10) !important;
+      -webkit-backdrop-filter:blur(24px) saturate(150%);
+      backdrop-filter:blur(24px) saturate(150%);
+    }
+    .nav-btn { transition:transform .18s ease,color .18s ease,filter .18s ease; }
+    .nav-btn.active { color:#8debd0 !important; text-shadow:0 0 18px rgba(100,240,205,.36) !important; }
+    .header-action, .daily-btn {
+      background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045)) !important;
+      border:1px solid rgba(220,235,255,.15) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.18);
+      -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    }
+    .profile-hero { background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.012)) !important; border:1px solid rgba(220,235,255,.10); border-radius:24px; }
+    .profile-menu-item { border-radius:18px !important; }
+    button, [role="button"] { touch-action:manipulation; }
+    button.is-pressed, .nav-btn.is-pressed, .bet-option.is-pressed, .place-bet.is-pressed {
+      transform:scale(.965) translateY(1px) !important;
+      filter:brightness(1.22) saturate(1.12);
+    }
+    button { transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s,box-shadow .16s; }
+    button:focus-visible { outline:2px solid rgba(139,235,211,.8); outline-offset:3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+    }
+
   </style>
 </head>
 <body>
 <div class="app">
-  <div id="profileHeader" class="profile-header">
+  <div id="profileHeader" class="profile-header hidden">
     <button class="header-action" aria-label="Кошелёк" title="Кошелёк">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h13a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M3.5 8h14.8a2.2 2.2 0 0 1 0 4.4H17"/><path d="M17 10.2h.01"/></svg>
     </button>
@@ -224,7 +307,7 @@
     <div id="authGateMessage" class="auth-gate-message">Подключаемся к TradeUp.</div>
   </div>
 
-  <section id="profilePage" class="page flex-1 min-h-0 flex-col">
+  <section id="profilePage" class="page hidden flex-1 min-h-0 flex-col">
     <div class="scroll-area profile-page-scroll">
       <div class="profile-hero">
         <div class="profile-kicker">TRADEUP / ACCOUNT</div>
@@ -270,7 +353,7 @@
     </div>
   </section>
 
-      <section id="tradePage" class="page hidden flex-1 min-h-0 flex flex-col">
+      <section id="tradePage" class="page flex-1 min-h-0 flex flex-col">
         <div class="trade-top px-4 pt-2">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2">
@@ -317,8 +400,8 @@
       </section>
 
   <nav class="bottom-nav flex items-center justify-around">
-    <button class="nav-btn" id="tradeTab" onclick="showPage('trade')"><span class="nav-icon">📈</span><span>Трейд</span></button>
-    <button class="nav-btn active" id="profileTab" onclick="showPage('profile')"><span class="nav-icon">👤</span><span>Профиль</span></button>
+    <button class="nav-btn active" id="tradeTab" onclick="showPage('trade')"><span class="nav-icon">📈</span><span>Трейд</span></button>
+    <button class="nav-btn" id="profileTab" onclick="showPage('profile')"><span class="nav-icon">👤</span><span>Профиль</span></button>
   </nav>
 
   <!-- Инфо: как всё работает -->
@@ -1188,6 +1271,40 @@
     }
     clearClientTimers();
   });
+</script>
+
+
+<script>
+  // Launch directly into the game hub and expand Telegram Mini App.
+  try {
+    if (window.Telegram && Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+      Telegram.WebApp.setHeaderColor('#080b12');
+      Telegram.WebApp.setBackgroundColor('#080b12');
+    }
+  } catch (e) { console.debug('Telegram WebApp UI setup skipped', e); }
+
+  // Native-feeling press feedback for touch and mouse.
+  (() => {
+    const selector = 'button, [role="button"]';
+    let pressed = null;
+    document.addEventListener('pointerdown', (event) => {
+      const target = event.target.closest(selector);
+      if (!target || target.disabled) return;
+      pressed = target;
+      target.classList.add('is-pressed');
+    }, { passive: true });
+    const release = () => {
+      if (pressed) pressed.classList.remove('is-pressed');
+      pressed = null;
+    };
+    document.addEventListener('pointerup', release, { passive: true });
+    document.addEventListener('pointercancel', release, { passive: true });
+    document.addEventListener('pointerout', (event) => {
+      if (pressed && event.target === pressed) release();
+    }, { passive: true });
+  })();
 </script>
 
 </body>
