@@ -649,14 +649,9 @@
             <span class="text-white/70">Min bet: <b class="text-white">0.1 Gram</b></span>
           </div>
           <div class="bet-grid">
-            <button class="bet-option" id="manualBetBtn" type="button" aria-label="Edit bet" title="Edit" style="border-color:rgba(196,90,255,.55);color:#e7c7ff;display:grid;place-items:center;padding:0;min-width:0">
-              <svg class="bet-edit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <g transform="rotate(-45 12 12)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
-                  <path d="M9 3.2h6l1.2 3.2H7.8L9 3.2z"/>
-                  <rect x="7.8" y="6.4" width="8.4" height="10.2" rx="0.6"/>
-                  <path d="M9.2 16.6h5.6L12 21.2 9.2 16.6z"/>
-                  <path d="M9.2 9.2h5.6M9.2 12h5.6"/>
-                </g>
+            <button class="bet-option" id="manualBetBtn" type="button" aria-label="Edit bet" title="Edit" style="border-color:rgba(196,90,255,.55);color:#e8eef8;display:grid;place-items:center;padding:0;min-width:0">
+              <svg class="bet-edit-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M3.4 17.2 14.9 5.7c.5-.5 1.3-.5 1.8 0l1.6 1.6c.5.5.5 1.3 0 1.8L7 20.4c-.2.2-.4.3-.7.3H3.6c-.4 0-.6-.4-.4-.8l.2-2.7zm12.3-10.1L6.2 16.6l-.1 1.3 1.3-.1 9.5-9.5-1.2-1.2zM16.8 5.2l1.2 1.2.9-.9c.3-.3.3-.8 0-1.1l-.2-.2c-.3-.3-.8-.3-1.1 0l-.8.9z"/>
               </svg>
             </button>
             <button class="bet-option selected" id="baseBetOption" data-bet="0.5">0.5 <span class="icon-gram"></span></button>
@@ -689,32 +684,32 @@
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="flex items-center justify-between">
-        <div class="text-lg font-bold">Как это работает</div>
-        <button class="sheet-close" onclick="closeInfo()" aria-label="Закрыть">✕</button>
+        <div class="text-lg font-bold" data-i18n="info.title">Как это работает</div>
+        <button class="sheet-close" onclick="closeInfo()" aria-label="Close">✕</button>
       </div>
 
-      <div class="info-h">🎡 Всё решает случай</div>
-      <p class="info-p">Каждый раунд — это «колесо фортуны». Победитель выбирается случайно (криптографическим генератором случайных чисел) в момент, когда ставки закрываются. График движется случайным образом, как вращающееся колесо, и в конце останавливается в зоне победителя. Повлиять на результат после закрытия ставок нельзя.</p>
+      <div class="info-h" data-i18n="info.h1">Всё решает случай</div>
+      <p class="info-p" data-i18n="info.p1">Каждый раунд — это «колесо фортуны». Победитель выбирается случайно (криптографическим генератором) в момент закрытия ставок. График движется как колесо и останавливается в зоне победителя. Повлиять на результат после закрытия ставок нельзя.</p>
 
-      <div class="info-h">📊 Как считаются шансы</div>
-      <p class="info-p">Шанс игрока = его ставка ÷ общий банк. Чем больше ставка — тем выше шанс и тем больше его цветная зона на графике. Шанс каждого игрока виден рядом с ним до начала раунда и обновляется при каждой новой ставке.</p>
+      <div class="info-h" data-i18n="info.h2">Как считаются шансы</div>
+      <p class="info-p" data-i18n="info.p2">Шанс игрока = его ставка ÷ общий банк. Чем больше ставка — тем выше шанс и тем больше его зона на графике. Шансы видны рядом с игроком и обновляются при каждой новой ставке.</p>
       <table class="info-table">
-        <tr><th>Пример: ставки</th><th>Банк</th><th>Шанс</th></tr>
-        <tr><td>Игрок А — 1 Gram</td><td>5 Gram</td><td>20%</td></tr>
-        <tr><td>Игрок Б — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
-        <tr><td>Игрок В — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
+        <tr><th data-i18n="info.thBets">Пример: ставки</th><th data-i18n="info.thBank">Банк</th><th data-i18n="info.thChance">Шанс</th></tr>
+        <tr><td data-i18n="info.exA">Игрок А — 1 Gram</td><td>5 Gram</td><td>20%</td></tr>
+        <tr><td data-i18n="info.exB">Игрок Б — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
+        <tr><td data-i18n="info.exC">Игрок В — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
       </table>
 
-      <div class="info-h">🏆 Выигрыш</div>
-      <p class="info-p">Победитель забирает весь банк раунда. Минимальная ставка — 0.1 Gram.</p>
+      <div class="info-h" data-i18n="info.h3">Выигрыш</div>
+      <p class="info-p" data-i18n="info.p3">Победитель забирает весь банк раунда. Минимальная ставка — 0.1 Gram.</p>
 
-      <div class="info-h">🎁 Ставка в NFT</div>
-      <p class="info-p">Подарок оценивается по рыночной стоимости (floor-цена) такого подарка в Telegram на момент ставки. Шанс считается по этой стоимости так же, как и для Gram.</p>
+      <div class="info-h" data-i18n="info.h4">Ставка в NFT</div>
+      <p class="info-p" data-i18n="info.p4">Подарок оценивается по рыночной стоимости (floor) в момент ставки. Шанс считается по этой стоимости так же, как и для Gram.</p>
 
-      <div class="info-h">🎰 Бесплатный прокрут раз в 24 часа</div>
-      <p class="info-p">Раз в сутки можно бесплатно запустить график в одиночку. Награда зависит от зоны, где он остановится. Шансы каждой награды:</p>
+      <div class="info-h" data-i18n="info.h5">Бесплатный прокрут раз в 24 часа</div>
+      <p class="info-p" data-i18n="info.p5">Раз в сутки можно бесплатно запустить график в одиночку. Награда зависит от зоны остановки. Шансы каждой награды:</p>
       <table class="info-table" id="infoRewards"></table>
-      <p class="info-p" style="margin-top:8px">Размер зоны на графике бесплатного прокрута одинаковый для всех наград — реальный шанс указан в таблице и на самом графике.</p>
+      <p class="info-p" style="margin-top:8px" data-i18n="info.p6">Размер зоны на графике бесплатного прокрута одинаковый для всех наград — реальный шанс указан в таблице и на графике.</p>
     </div>
   </div>
 
@@ -861,6 +856,24 @@
       'trade.nextRound': 'Ожидание следующего раунда…',
       'trade.customBetTitle': 'Своя сумма ставки',
       'trade.customBetLabel': 'Сумма в Gram · минимум 0.1 Gram',
+      'info.title': 'Как это работает',
+      'info.h1': 'Всё решает случай',
+      'info.p1': 'Каждый раунд — это «колесо фортуны». Победитель выбирается случайно (криптографическим генератором) в момент закрытия ставок. График движется как колесо и останавливается в зоне победителя. Повлиять на результат после закрытия ставок нельзя.',
+      'info.h2': 'Как считаются шансы',
+      'info.p2': 'Шанс игрока = его ставка ÷ общий банк. Чем больше ставка — тем выше шанс и тем больше его зона на графике. Шансы видны рядом с игроком и обновляются при каждой новой ставке.',
+      'info.thBets': 'Пример: ставки',
+      'info.thBank': 'Банк',
+      'info.thChance': 'Шанс',
+      'info.exA': 'Игрок А — 1 Gram',
+      'info.exB': 'Игрок Б — 2 Gram',
+      'info.exC': 'Игрок В — 2 Gram',
+      'info.h3': 'Выигрыш',
+      'info.p3': 'Победитель забирает весь банк раунда. Минимальная ставка — 0.1 Gram.',
+      'info.h4': 'Ставка в NFT',
+      'info.p4': 'Подарок оценивается по рыночной стоимости (floor) в момент ставки. Шанс считается по этой стоимости так же, как и для Gram.',
+      'info.h5': 'Бесплатный прокрут раз в 24 часа',
+      'info.p5': 'Раз в сутки можно бесплатно запустить график в одиночку. Награда зависит от зоны остановки. Шансы каждой награды:',
+      'info.p6': 'Размер зоны на графике бесплатного прокрута одинаковый для всех наград — реальный шанс указан в таблице и на графике.',
     },
     en: {
       'nav.giveaways': 'Giveaways', 'nav.trade': 'Trade', 'nav.profile': 'Profile',
@@ -894,6 +907,24 @@
       'trade.nextRound': 'Waiting for next round…',
       'trade.customBetTitle': 'Custom bet amount',
       'trade.customBetLabel': 'Amount in Gram · minimum 0.1 Gram',
+      'info.title': 'How it works',
+      'info.h1': 'Chance decides everything',
+      'info.p1': 'Each round is a fortune wheel. The winner is chosen randomly (cryptographic RNG) when bets close. The chart moves like a wheel and stops in the winner zone. You cannot influence the result after bets are closed.',
+      'info.h2': 'How odds are calculated',
+      'info.p2': 'Player chance = stake ÷ total pot. A bigger stake means a higher chance and a larger chart zone. Chances are shown next to each player and update with every new bet.',
+      'info.thBets': 'Example: stakes',
+      'info.thBank': 'Pot',
+      'info.thChance': 'Odds',
+      'info.exA': 'Player A — 1 Gram',
+      'info.exB': 'Player B — 2 Gram',
+      'info.exC': 'Player C — 2 Gram',
+      'info.h3': 'Payout',
+      'info.p3': 'The winner takes the full pot. Minimum bet is 0.1 Gram.',
+      'info.h4': 'NFT stakes',
+      'info.p4': 'A gift is valued at its market floor price at bet time. Odds use that value the same way as Gram stakes.',
+      'info.h5': 'Free spin once every 24 hours',
+      'info.p5': 'Once a day you can run a solo chart for free. The reward depends on the stop zone. Odds for each reward:',
+      'info.p6': 'Free-spin chart zones are equal in size — real odds are shown in the table and on the chart.',
     }
   };
   let appLang = 'ru';
@@ -932,6 +963,7 @@
     document.getElementById('langEnBtn')?.classList.toggle('active', lang === 'en');
   }
 
+  let settingsBlockUntil = 0;
   function isSettingsOpen() {
     const pop = document.getElementById('settingsPopover');
     return !!(pop && !pop.classList.contains('hidden'));
@@ -945,10 +977,23 @@
   function closeSettings() {
     document.getElementById('settingsBackdrop')?.classList.add('hidden');
     document.getElementById('settingsPopover')?.classList.add('hidden');
+    // Block the rest of this gesture + a short window so profile buttons do not open
+    settingsBlockUntil = Date.now() + 450;
+  }
+  function isUiBlockedBySettings(e) {
+    if (Date.now() < settingsBlockUntil) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      }
+      return true;
+    }
+    return false;
   }
   document.querySelector('.settings-action')?.addEventListener('click', openSettings);
-  // Closing settings must consume the gesture so inventory/other buttons do not fire on the same tap
   function swallowCloseSettings(e) {
+    if (isUiBlockedBySettings(e)) return true;
     if (!isSettingsOpen()) return false;
     const pop = document.getElementById('settingsPopover');
     const btn = document.querySelector('.settings-action');
@@ -959,10 +1004,10 @@
     closeSettings();
     return true;
   }
-  document.getElementById('settingsBackdrop')?.addEventListener('pointerdown', swallowCloseSettings, true);
-  document.getElementById('settingsBackdrop')?.addEventListener('click', swallowCloseSettings, true);
-  document.addEventListener('pointerdown', swallowCloseSettings, true);
-  document.addEventListener('click', swallowCloseSettings, true);
+  ['pointerdown','pointerup','click','touchstart','touchend'].forEach(type => {
+    document.addEventListener(type, swallowCloseSettings, true);
+    document.getElementById('settingsBackdrop')?.addEventListener(type, swallowCloseSettings, true);
+  });
   document.getElementById('langRuBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('ru'); });
   document.getElementById('langEnBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('en'); });
 
@@ -1059,9 +1104,10 @@
 
 
   function closeInventoryInfo() { document.getElementById('inventoryInfoModal').classList.add('hidden'); }
-  document.getElementById('inventoryMenuBtn')?.addEventListener('click', () => document.getElementById('inventoryInfoModal').classList.remove('hidden'));
+  document.getElementById('inventoryMenuBtn')?.addEventListener('click', (e) => { if (isUiBlockedBySettings(e) || isSettingsOpen()) return; document.getElementById('inventoryInfoModal').classList.remove('hidden'); });
   function closeReferrals() { document.getElementById('referralsModal').classList.add('hidden'); }
-  document.getElementById('referralsMenuBtn')?.addEventListener('click', () => {
+  document.getElementById('referralsMenuBtn')?.addEventListener('click', (e) => {
+    if (isUiBlockedBySettings(e) || isSettingsOpen()) return;
     document.getElementById('referralsModal').classList.remove('hidden');
     if (typeof tradeupSocket !== 'undefined' && tradeupSocket.connected) tradeupSocket.emit('referrals:get');
     const botUsername = tradeupReferralConfig.botUsername || '';
