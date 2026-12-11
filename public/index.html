@@ -1027,7 +1027,10 @@
     document.querySelector('.app')?.classList.add('demo-mode');
     $('demoEntryBtn').classList.add('hidden'); $('demoBanner').classList.remove('hidden');
     $('onlineLabel').classList.add('hidden'); $('roundPlayers').textContent='0'; $('playerList').replaceChildren();
-    round=null; lockControls(false); document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
+    round=null; ctx.clearRect(0,0,canvas.width,canvas.height); draw(0);
+    document.querySelector('.single-candle')?.classList.add('hidden');
+    document.querySelector('.center-line')?.classList.add('hidden');
+    lockControls(false); document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
     demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);
     startDemoEntryWindow();
   }
@@ -1041,14 +1044,23 @@
   }
   function submitDemoBet() {
     if(!demoMode || !['choose','retry'].includes(demoPhase)) return;
-    demoUserBet=demoSelectedAmount(); demoPhase='waiting_bot'; demoClearTimers();
+    demoUserBet=demoSelectedAmount();
+    demoClearTimers();
+    demoPhase='waiting_bot';
+    // The bot joins immediately after the player confirms the demo stake.
+    // Its stake is about 50% of the player's current stake, never above it.
+    demoBotBet=Math.min(demoUserBet, Math.max(100, Math.round(demoUserBet * 0.5)));
     demoSetButton(`✓ Demo Bet · ${fmt(demoUserBet)} TON`,true);
-    const end=Math.max(Date.now(),demoEntryDeadline);
-    demoTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));setStatus(`Your demo bet is in · Bot joins in ${left}s`);if(left<=0){demoClearTimers();startDemoRound();}},120);
+    document.querySelectorAll('.bet-option').forEach(b=>b.disabled=true);
+    startDemoRound();
   }
   function startDemoRound() {
-    const min=Math.min(100,demoUserBet);
-    demoBotBet=Math.max(100,Math.min(demoUserBet,min+Math.floor(Math.random()*(demoUserBet-min+1))));
+    // Hide the decorative idle candle and clear the previous chart before every round.
+    document.querySelector('.single-candle')?.classList.add('hidden');
+    document.querySelector('.center-line')?.classList.add('hidden');
+    round=null;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    draw(0);
     const players=[{name:user?.username?'@'+user.username:(user?.first_name||'You'),bet:demoUserBet},{name:'TradeUp Bot',bet:demoBotBet}];
     const zones=makeZones(players,[0,1]); renderPlayers(players,zones); $('roundPlayers').textContent='2';
     round={players,zones,view:zones.map(z=>({...z})),winner:-1,done:false,candles:null}; demoPhase='countdown';
@@ -1085,9 +1097,9 @@
     if(!demoMode)return;
     if(demoPhase==='retry'){startDemoEntryWindow();demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);return;}
     if(demoPhase==='result'){
-      demoClearTimers();round=null;$('playerList').replaceChildren();$('roundPlayers').textContent='0';
+      demoClearTimers();round=null;ctx.clearRect(0,0,canvas.width,canvas.height);draw(0);$('playerList').replaceChildren();$('roundPlayers').textContent='0';
       demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
-      document.querySelector('.single-candle')?.classList.remove('hidden');document.querySelector('.center-line')?.classList.remove('hidden');startDemoEntryWindow();
+      document.querySelector('.single-candle')?.classList.add('hidden');document.querySelector('.center-line')?.classList.add('hidden');startDemoEntryWindow();
     } else submitDemoBet();
   });
 
