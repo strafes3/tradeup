@@ -347,35 +347,46 @@
       text-shadow: none !important;
     }
     .nav-pill {
-      position: absolute; top: 4px; bottom: 4px; left: 0;
-      width: 33.33%; border-radius: 22px; z-index: 1;
+      position: absolute; top: 4px; bottom: 4px; left: 4px;
+      width: calc((100% - 8px) / 3);
+      border-radius: 22px; z-index: 1;
       background: linear-gradient(160deg, rgba(141,235,208,.18), rgba(80,160,180,.10));
       border: 1px solid rgba(141,235,208,.22);
       box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 18px rgba(100,230,200,.08);
-      transition: transform .22s cubic-bezier(.2,.8,.2,1);
+      transition: transform .28s cubic-bezier(.22,.9,.25,1);
+      will-change: transform;
       pointer-events: none;
     }
     .nav-btn.preview { color: #9ef3d8 !important; }
+    .settings-backdrop {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(4, 8, 14, .45);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+    }
+    .settings-backdrop.hidden { display: none; }
     .settings-popover {
-      position: absolute; top: 44px; right: 10px; z-index: 80;
-      width: min(260px, calc(100vw - 28px));
-      padding: 12px;
+      position: fixed; top: 58px; right: 14px; z-index: 130;
+      width: min(270px, calc(100vw - 28px));
+      padding: 14px;
       border-radius: 18px;
-      background: rgba(18, 26, 40, .94);
-      border: 1px solid rgba(255,255,255,.10);
-      box-shadow: 0 18px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(141,235,208,.05);
-      backdrop-filter: blur(16px);
+      background: rgba(16, 24, 38, .98);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 22px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(141,235,208,.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       transform-origin: top right;
       animation: popFromSettings .18s ease-out;
     }
     .settings-popover.hidden { display: none; }
     @keyframes popFromSettings {
-      from { opacity: 0; transform: translateY(-6px) scale(.92); }
+      from { opacity: 0; transform: translateY(-8px) scale(.94); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .settings-popover h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px; color: #e8f6f1; }
     .settings-popover .settings-row { border-bottom: 0; padding: 6px 0 2px; display:block; }
-    .profile-header { position: relative; }
+    .profile-header { position: relative; z-index: 5; }
+    .header-action.settings-action.hidden-settings { display: none !important; }
     #giveawaysPage { display:none; }
     #giveawaysPage:not(.hidden) { display:flex; }
     .gw-scroll { padding: 12px 14px 20px; }
@@ -466,6 +477,7 @@
     <button class="header-action settings-action" aria-label="Настройки" title="Настройки">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg>
     </button>
+    <div id="settingsBackdrop" class="settings-backdrop hidden"></div>
     <div id="settingsPopover" class="settings-popover hidden" role="dialog" aria-label="Settings">
       <h3 data-i18n="settings.title">Настройки</h3>
       <div class="settings-row">
@@ -783,10 +795,13 @@
     document.getElementById('tradePage')?.classList.toggle('hidden', !isTrade);
     document.getElementById('profilePage')?.classList.toggle('hidden', !isProfile);
     document.getElementById('giveawaysPage')?.classList.toggle('hidden', !isGw);
-    document.getElementById('profileHeader')?.classList.toggle('hidden', isTrade);
+    // header visible on profile only (no settings on giveaways)
+    document.getElementById('profileHeader')?.classList.toggle('hidden', !isProfile);
+    document.querySelector('.settings-action')?.classList.toggle('hidden-settings', !isProfile);
     document.getElementById('tradeTab')?.classList.toggle('active', isTrade);
     document.getElementById('profileTab')?.classList.toggle('active', isProfile);
     document.getElementById('giveawaysTab')?.classList.toggle('active', isGw);
+    closeSettings();
     if (isGw || isProfile) syncGiveawayProfile();
     if (window.__navSetActive) window.__navSetActive(page);
   }
@@ -874,21 +889,26 @@
 
   function openSettings(e) {
     e?.stopPropagation?.();
+    e?.preventDefault?.();
+    document.getElementById('settingsBackdrop')?.classList.remove('hidden');
     document.getElementById('settingsPopover')?.classList.remove('hidden');
   }
   function closeSettings() {
+    document.getElementById('settingsBackdrop')?.classList.add('hidden');
     document.getElementById('settingsPopover')?.classList.add('hidden');
   }
   document.querySelector('.settings-action')?.addEventListener('click', openSettings);
+  document.getElementById('settingsBackdrop')?.addEventListener('click', closeSettings);
   document.getElementById('langRuBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('ru'); });
   document.getElementById('langEnBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('en'); });
-  document.addEventListener('click', (e) => {
+  document.addEventListener('pointerdown', (e) => {
     const pop = document.getElementById('settingsPopover');
     const btn = document.querySelector('.settings-action');
+    const back = document.getElementById('settingsBackdrop');
     if (!pop || pop.classList.contains('hidden')) return;
     if (pop.contains(e.target) || btn?.contains(e.target)) return;
     closeSettings();
-  });
+  }, true);
 
   // Liquid bottom nav: press + drag across tabs, release to open
   (function initLiquidNav() {
@@ -899,16 +919,27 @@
     const pages = ['giveaways', 'trade', 'profile'];
     let dragging = false;
     let activeIdx = 1;
+    let skipShowPage = false;
 
-    function indexFromX(clientX) {
+    function slotWidth() {
       const rect = nav.getBoundingClientRect();
-      const x = Math.min(Math.max(clientX - rect.left, 0), rect.width - 1);
-      return Math.min(2, Math.max(0, Math.floor((x / rect.width) * 3)));
+      return (rect.width - 8) / 3; // matches CSS left:4px + width calc
     }
-    function movePill(idx, animate) {
+    function ratioFromX(clientX) {
+      const rect = nav.getBoundingClientRect();
+      const x = clientX - rect.left - 4;
+      const max = Math.max(slotWidth() * 2, 1);
+      return Math.min(2, Math.max(0, x / slotWidth() - 0.5)); // center of finger -> continuous 0..2
+    }
+    function indexFromRatio(r) {
+      return Math.min(2, Math.max(0, Math.round(r)));
+    }
+    function movePillPx(ratio, animate) {
+      const w = slotWidth();
+      const x = Math.min(2, Math.max(0, ratio)) * w;
       if (!animate) pill.style.transition = 'none';
-      else pill.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
-      pill.style.transform = `translateX(${idx * 100}%)`;
+      else pill.style.transition = 'transform .32s cubic-bezier(.22,.9,.25,1)';
+      pill.style.transform = `translate3d(${x}px,0,0)`;
     }
     function setPreview(idx) {
       tabs.forEach((t, i) => t?.classList.toggle('preview', i === idx));
@@ -917,49 +948,56 @@
       activeIdx = idx;
       tabs.forEach((t, i) => t?.classList.toggle('active', i === idx));
       setPreview(-1);
-      movePill(idx, true);
+      movePillPx(idx, true);
+      skipShowPage = true;
       showPage(pages[idx]);
+      skipShowPage = false;
     }
-    // expose for showPage
     window.__navSetActive = function(page) {
+      if (skipShowPage) return;
       const idx = pages.indexOf(page);
       if (idx < 0) return;
       activeIdx = idx;
       tabs.forEach((t, i) => t?.classList.toggle('active', i === idx));
-      movePill(idx, true);
+      movePillPx(idx, true);
     };
 
     function onStart(clientX, e) {
       dragging = true;
-      const idx = indexFromX(clientX);
-      movePill(idx, true);
-      setPreview(idx);
+      pill.style.transition = 'none';
+      const r = ratioFromX(clientX);
+      movePillPx(r, false);
+      setPreview(indexFromRatio(r));
       try { nav.setPointerCapture?.(e.pointerId); } catch (_) {}
     }
     function onMove(clientX) {
       if (!dragging) return;
-      const idx = indexFromX(clientX);
-      movePill(idx, false);
-      setPreview(idx);
+      const r = ratioFromX(clientX);
+      movePillPx(r, false);
+      setPreview(indexFromRatio(r));
     }
     function onEnd(clientX) {
       if (!dragging) return;
       dragging = false;
-      const idx = indexFromX(clientX);
+      const idx = indexFromRatio(ratioFromX(clientX));
       commit(idx);
     }
 
     nav.addEventListener('pointerdown', (e) => {
       if (e.button != null && e.button !== 0) return;
+      e.preventDefault();
       onStart(e.clientX, e);
     });
-    nav.addEventListener('pointermove', (e) => onMove(e.clientX));
+    nav.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      onMove(e.clientX);
+    });
     nav.addEventListener('pointerup', (e) => onEnd(e.clientX));
     nav.addEventListener('pointercancel', (e) => onEnd(e.clientX));
-    // prevent accidental click double-fire
     tabs.forEach(t => t?.addEventListener('click', (e) => e.preventDefault()));
 
-    movePill(1, false);
+    movePillPx(1, false);
   })();
 
 
