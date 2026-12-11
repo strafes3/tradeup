@@ -579,7 +579,7 @@
         <div class="profile-balance-top">
           <div>
             <div class="profile-label" data-i18n="profile.balance">Доступный баланс</div>
-            <div class="profile-balance-value">— <span class="profile-currency">Gram</span></div>
+            <div class="profile-balance-value"><span id="profileBalanceValue">0</span> <span class="profile-currency">Gram</span></div>
           </div>
           <button class="profile-add-funds" type="button" onclick="setStatus('Пополнение пока недоступно')" data-i18n="profile.addFunds">Пополнить</button>
         </div>
@@ -650,9 +650,13 @@
           </div>
           <div class="bet-grid">
             <button class="bet-option" id="manualBetBtn" type="button" aria-label="Edit bet" title="Edit" style="border-color:rgba(196,90,255,.55);color:#e7c7ff;display:grid;place-items:center;padding:0;min-width:0">
-              <svg class="bet-edit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12.5 5.5l6 6"/>
-                <path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5z"/>
+              <svg class="bet-edit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <g transform="rotate(-45 12 12)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M9 3.2h6l1.2 3.2H7.8L9 3.2z"/>
+                  <rect x="7.8" y="6.4" width="8.4" height="10.2" rx="0.6"/>
+                  <path d="M9.2 16.6h5.6L12 21.2 9.2 16.6z"/>
+                  <path d="M9.2 9.2h5.6M9.2 12h5.6"/>
+                </g>
               </svg>
             </button>
             <button class="bet-option selected" id="baseBetOption" data-bet="0.5">0.5 <span class="icon-gram"></span></button>
@@ -928,6 +932,10 @@
     document.getElementById('langEnBtn')?.classList.toggle('active', lang === 'en');
   }
 
+  function isSettingsOpen() {
+    const pop = document.getElementById('settingsPopover');
+    return !!(pop && !pop.classList.contains('hidden'));
+  }
   function openSettings(e) {
     e?.stopPropagation?.();
     e?.preventDefault?.();
@@ -939,17 +947,24 @@
     document.getElementById('settingsPopover')?.classList.add('hidden');
   }
   document.querySelector('.settings-action')?.addEventListener('click', openSettings);
-  document.getElementById('settingsBackdrop')?.addEventListener('click', closeSettings);
-  document.getElementById('langRuBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('ru'); });
-  document.getElementById('langEnBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('en'); });
-  document.addEventListener('pointerdown', (e) => {
+  // Closing settings must consume the gesture so inventory/other buttons do not fire on the same tap
+  function swallowCloseSettings(e) {
+    if (!isSettingsOpen()) return false;
     const pop = document.getElementById('settingsPopover');
     const btn = document.querySelector('.settings-action');
-    const back = document.getElementById('settingsBackdrop');
-    if (!pop || pop.classList.contains('hidden')) return;
-    if (pop.contains(e.target) || btn?.contains(e.target)) return;
+    if (pop?.contains(e.target) || btn?.contains(e.target)) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
     closeSettings();
-  }, true);
+    return true;
+  }
+  document.getElementById('settingsBackdrop')?.addEventListener('pointerdown', swallowCloseSettings, true);
+  document.getElementById('settingsBackdrop')?.addEventListener('click', swallowCloseSettings, true);
+  document.addEventListener('pointerdown', swallowCloseSettings, true);
+  document.addEventListener('click', swallowCloseSettings, true);
+  document.getElementById('langRuBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('ru'); });
+  document.getElementById('langEnBtn')?.addEventListener('click', (e) => { e.stopPropagation(); setLanguage('en'); });
 
   // Liquid bottom nav: press + drag across tabs, release to open
   (function initLiquidNav() {
@@ -1118,7 +1133,12 @@
   const fmt = c => String(+(c / 1000).toFixed(3));
   let balance = 100000, games = 0, best = 0, round = null;
 
-  function showBalance() { const v = +(balance / 1000).toFixed(3); $('tonBalance').textContent = Number.isInteger(v) ? v.toFixed(1) : String(v); }
+  function showBalance() {
+    const v = +(balance / 1000).toFixed(3);
+    const text = Number.isInteger(v) ? v.toFixed(1) : String(v);
+    const el = $('tonBalance'); if (el) el.textContent = text;
+    const pv = document.getElementById('profileBalanceValue'); if (pv) pv.textContent = text;
+  }
 
   // Seeded RNG — одинаковый seed = одинаковые свечи у всех клиентов
   let _seed = 1;
