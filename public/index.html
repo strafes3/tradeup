@@ -288,7 +288,15 @@
       *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
     }
 
-  </style>
+      .demo-entry{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;padding:5px 12px;border:1px solid rgba(151,190,205,.13);border-radius:999px;background:rgba(255,255,255,.035);color:rgba(211,226,235,.62);font-size:11px;letter-spacing:.035em;transition:all .18s ease}
+    .demo-entry:active{transform:scale(.97);background:rgba(130,205,190,.12);color:#b9f4e3}
+    .demo-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 2px;padding:9px 11px;border:1px solid rgba(120,220,195,.22);border-radius:13px;background:linear-gradient(110deg,rgba(74,180,158,.13),rgba(90,145,190,.07));backdrop-filter:blur(16px)}
+    .demo-banner span{display:flex;flex-direction:column;gap:2px}.demo-banner b{font-size:10px;letter-spacing:.12em;color:#9be8d2}.demo-banner small{font-size:10px;color:rgba(219,232,238,.56)}
+    .demo-banner button{font-size:11px;color:#c6d8df;padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.06)}
+    .demo-entry.hidden,.demo-banner.hidden{display:none!important}
+    .demo-mode .traders-status{opacity:.55}.demo-mode #onlineLabel{display:none}
+    .demo-mode #placeBet{background:linear-gradient(105deg,#287d70,#269b86 48%,#367d9e)!important}
+</style>
 </head>
 <body>
 <div class="app">
@@ -369,8 +377,12 @@
             <span id="recentWins" class="text-xs text-white/20">Пока нет недавних выигрышей</span>
           </div>
           <div class="traders-status flex items-center justify-between mt-2">
-            <span class="text-sm text-white/75">Онлайн <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mx-1"></span><b id="onlineCount" class="text-white">0</b></span>
+            <span class="text-sm text-white/75" id="onlineLabel">Онлайн <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mx-1"></span><b id="onlineCount" class="text-white">0</b></span>
             <span class="text-xs text-white/60">Min bet: <b class="text-white">0.1 TON</b></span>
+          </div>
+          <div id="demoBanner" class="demo-banner hidden">
+            <span><b>DEMO MODE</b><small>Private practice round · no TON involved</small></span>
+            <button id="exitDemoBtn" type="button">Exit demo ✕</button>
           </div>
         </div>
 
@@ -396,6 +408,7 @@
             <button class="bet-option" data-bet="Max">Max</button>
           </div>
           <button id="placeBet" class="place-bet w-full"><span>💎</span> Place a Bet <b id="betAmount">0.5</b> TON</button>
+          <button id="demoEntryBtn" class="demo-entry" type="button">Try Demo Mode <span>↗</span></button>
         </div>
       </section>
 
@@ -569,6 +582,7 @@
       document.querySelectorAll('.bet-option').forEach(item => item.classList.remove('selected'));
       button.classList.add('selected');
       document.getElementById('betAmount').textContent = button.dataset.bet;
+      if (demoMode && ['choose','retry'].includes(demoPhase)) demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);
       selectedNft = null;
       updateNftBtn();
     });
@@ -588,6 +602,7 @@
     document.getElementById('betAmount').textContent = String(customBetAmount);
     selectedNft = null;
     closeManualBet();
+    if (demoMode && ['choose','retry'].includes(demoPhase)) demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);
   });
 
   // ===== ТЕСТОВЫЙ РАУНД =====
@@ -737,6 +752,7 @@
 
   // ===== СЕРВЕРНАЯ СТАВКА (локальная логика раунда отключена) =====
   function placeBet() {
+    if (demoMode) return;
     // Локальный раунд больше не запускаем — всё через сервер
     if (selectedNft) {
       setStatus('NFT-ставки пока не подключены к серверу');
@@ -989,6 +1005,92 @@
   if (window.Telegram?.WebApp?.initDataUnsafe?.user?.id) {
     myUserId = String(Telegram.WebApp.initDataUnsafe.user.id);
   }
+
+  // ===== ИЗОЛИРОВАННЫЙ DEMO MODE =====
+  let demoMode = false, demoPhase = 'off', demoUserBet = 0, demoBotBet = 0, demoEntryDeadline = 0;
+  let demoTimer = null, demoAnimFrame = null;
+  function demoSelectedAmount() {
+    const selected = document.querySelector('.bet-option.selected');
+    if (!selected || selected.id === 'manualBetBtn') return 500;
+    const value = selected.dataset.bet === 'Max' ? balance : Number(selected.dataset.bet) * 1000;
+    return Math.max(100, Math.round(Number.isFinite(value) ? value : 500));
+  }
+  function demoSetButton(label, disabled=false) { const b=$('placeBet'); b.disabled=disabled; b.innerHTML=label; }
+  function demoClearTimers() {
+    if (demoTimer) clearInterval(demoTimer); demoTimer=null;
+    if (demoAnimFrame) cancelAnimationFrame(demoAnimFrame); demoAnimFrame=null;
+  }
+  function enterDemoMode() {
+    if (demoMode) return;
+    demoMode=true; demoPhase='choose'; demoUserBet=0; demoBotBet=0; demoClearTimers(); $('tonBalance').textContent='DEMO';
+    if (tradeupSocket.connected) tradeupSocket.disconnect();
+    document.querySelector('.app')?.classList.add('demo-mode');
+    $('demoEntryBtn').classList.add('hidden'); $('demoBanner').classList.remove('hidden');
+    $('onlineLabel').classList.add('hidden'); $('roundPlayers').textContent='0'; $('playerList').replaceChildren();
+    round=null; lockControls(false); document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
+    demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);
+    startDemoEntryWindow();
+  }
+  function startDemoEntryWindow() {
+    demoPhase='choose'; demoEntryDeadline=Date.now()+10000; const end=demoEntryDeadline; demoClearTimers();
+    demoTimer=setInterval(()=>{
+      const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+      setStatus(`DEMO · Place your bet within ${left}s`);
+      if(left<=0){demoClearTimers(); if(demoPhase==='choose'){demoPhase='retry';setStatus('Time is up · Tap Play Demo to try again');demoSetButton('▶ Play Demo');}}
+    },120);
+  }
+  function submitDemoBet() {
+    if(!demoMode || !['choose','retry'].includes(demoPhase)) return;
+    demoUserBet=demoSelectedAmount(); demoPhase='waiting_bot'; demoClearTimers();
+    demoSetButton(`✓ Demo Bet · ${fmt(demoUserBet)} TON`,true);
+    const end=Math.max(Date.now(),demoEntryDeadline);
+    demoTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));setStatus(`Your demo bet is in · Bot joins in ${left}s`);if(left<=0){demoClearTimers();startDemoRound();}},120);
+  }
+  function startDemoRound() {
+    const min=Math.min(100,demoUserBet);
+    demoBotBet=Math.max(100,Math.min(demoUserBet,min+Math.floor(Math.random()*(demoUserBet-min+1))));
+    const players=[{name:user?.username?'@'+user.username:(user?.first_name||'You'),bet:demoUserBet},{name:'TradeUp Bot',bet:demoBotBet}];
+    const zones=makeZones(players,[0,1]); renderPlayers(players,zones); $('roundPlayers').textContent='2';
+    round={players,zones,view:zones.map(z=>({...z})),winner:-1,done:false,candles:null}; demoPhase='countdown';
+    const end=Date.now()+10000;
+    demoTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));setStatus(`DEMO · Round starts in ${left}`);if(left<=0){demoClearTimers();runDemoAnimation(players,zones);}},120);
+    demoSetButton('DEMO ROUND IN PROGRESS',true);
+  }
+  function runDemoAnimation(players,zones) {
+    demoPhase='playing'; setSeed(Math.floor(Math.random()*2147483646)+1);
+    const winner=drawWinner(players); round.winner=winner; round.candles=makeCandles(zones[winner]);
+    const start=performance.now();
+    function frame(){
+      if(!demoMode||demoPhase!=='playing')return;
+      const k=Math.min(1,(performance.now()-start)/CHART_MS); setStatus('DEMO · Trading round…');
+      draw(CANDLES*(1-Math.pow(1-k,1.8)));
+      if(k<1){demoAnimFrame=requestAnimationFrame(frame);return;}
+      round.done=true;draw(CANDLES);
+      document.querySelectorAll('.player-row').forEach((row,i)=>row.classList.toggle('winner',i===winner));
+      setStatus(winner===0?'YOU WIN · Demo round':'BOT WINS · Demo round');demoPhase='result';demoSetButton('↻ Play Again');
+    }
+    demoAnimFrame=requestAnimationFrame(frame);
+  }
+  function exitDemoMode() {
+    if(!demoMode)return; demoClearTimers();demoMode=false;demoPhase='off';demoUserBet=demoBotBet=0;round=null;showBalance();
+    document.querySelector('.app')?.classList.remove('demo-mode');$('demoBanner').classList.add('hidden');$('demoEntryBtn').classList.remove('hidden');$('onlineLabel').classList.remove('hidden');
+    $('placeBet').innerHTML='<span>💎</span> Place a Bet <b id="betAmount">0.5</b> TON';$('betAmount').textContent=document.querySelector('.bet-option.selected')?.dataset.bet||'0.5';
+    lockControls(false);document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);renderPlayers(idle,makeZones(idle));$('roundPlayers').textContent='0';
+    document.querySelector('.single-candle')?.classList.remove('hidden');document.querySelector('.center-line')?.classList.remove('hidden');setStatus('Reconnecting to online game…');
+    if(!tradeupSocket.connected)tradeupSocket.connect();
+  }
+  $('demoEntryBtn').addEventListener('click',enterDemoMode);
+  $('exitDemoBtn').addEventListener('click',exitDemoMode);
+  $('placeBet').addEventListener('click',()=>{
+    if(!demoMode)return;
+    if(demoPhase==='retry'){startDemoEntryWindow();demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);return;}
+    if(demoPhase==='result'){
+      demoClearTimers();round=null;$('playerList').replaceChildren();$('roundPlayers').textContent='0';
+      demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} TON`);document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
+      document.querySelector('.single-candle')?.classList.remove('hidden');document.querySelector('.center-line')?.classList.remove('hidden');startDemoEntryWindow();
+    } else submitDemoBet();
+  });
+
   const tradeupSocket = io({
     auth: { initData: _initData, devUserId: _devUser }
   });
@@ -1032,6 +1134,7 @@
 
   // Счётчик онлайна
   tradeupSocket.on('online:count', data => {
+    if (demoMode) return;
     const el = document.getElementById('onlineCount');
     if (el) el.textContent = String(data.count ?? 0);
   });
@@ -1061,6 +1164,7 @@
 
   // Баланс с сервера (в mTON)
   tradeupSocket.on('wallet:state', data => {
+    if (demoMode) return;
     balance = data.balance;
     showBalance();
   });
@@ -1116,6 +1220,7 @@
 
   // Общее состояние раунда
   tradeupSocket.on('round:state', data => {
+    if (demoMode) return;
     console.log('round:state', data);
     if (animating) return;
 
@@ -1137,18 +1242,22 @@
 
   // Сервер рассылает обоим игрокам одинаковый остаток времени.
   tradeupSocket.on('round:clock', data => {
+    if (demoMode) return;
     showServerClock(data.status, data.remainingSeconds, data.roundId);
   });
 
   // Совместимость с событиями запуска фаз: отображаем время, рассчитанное сервером.
   tradeupSocket.on('round:waiting_second', data => {
+    if (demoMode) return;
     if (data.remainingSeconds != null) showServerClock('waiting', data.remainingSeconds, data.roundId);
   });
   tradeupSocket.on('round:countdown', data => {
+    if (demoMode) return;
     if (data.remainingSeconds != null) showServerClock('betting', data.remainingSeconds, data.roundId);
   });
 
   tradeupSocket.on('bet:accepted', data => {
+    if (demoMode) return;
     console.log('Ставка принята', data);
     // Не затираем статус большим текстом — только если сейчас нет активного отсчёта
     if (!activeClockStatus) {
@@ -1157,6 +1266,7 @@
   });
 
   tradeupSocket.on('round:finished', data => {
+    if (demoMode) return;
     console.log('Раунд завершён', data);
     clearClientTimers();
     lockControls(true);
@@ -1232,6 +1342,7 @@
   });
 
   tradeupSocket.on('round:cancelled', data => {
+    if (demoMode) return;
     clearClientTimers();
     setStatus('Раунд отменён: второй игрок не присоединился');
     lockControls(false);
@@ -1239,11 +1350,13 @@
   });
 
   tradeupSocket.on('round:notice', data => {
+    if (demoMode) return;
     // Мелкие уведомления (возврат ставки и т.п.)
     if (data.message) setStatus(data.message);
   });
 
   tradeupSocket.on('app:error', data => {
+    if (demoMode) return;
     console.warn('TradeUp error:', data.message);
     const message = data.message || 'Нет доступа к TradeUp.';
     // Если владелец закрыл доступ, блокируем уже открытое приложение,
