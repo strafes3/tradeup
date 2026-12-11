@@ -618,9 +618,9 @@
               <span class="text-2xl"><span class="icon-gram"></span></span><span id="tonBalance">100.0</span><span class="text-xl">+</span>
             </div>
           </div>
-          <div class="text-sm text-white/65 mb-1">Недавние выигрыши</div>
-          <div class="recent-wins" aria-label="Недавние выигрыши пока отсутствуют">
-            <span id="recentWins" class="text-xs text-white/20">Пока нет недавних выигрышей</span>
+          <div class="text-sm text-white/65 mb-1" data-i18n="trade.recentWins">Недавние выигрыши</div>
+          <div class="recent-wins" aria-label="recent wins">
+            <span id="recentWins" class="text-xs text-white/20" data-i18n="trade.recentWinsEmpty">Пока нет недавних выигрышей</span>
           </div>
           <div class="traders-status flex items-center justify-between mt-2">
             <span class="text-sm text-white/75" id="onlineLabel">Онлайн <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mx-1"></span><b id="onlineCount" class="text-white">0</b></span>
@@ -647,7 +647,7 @@
             <span class="text-white/70">Min bet: <b class="text-white">0.1 Gram</b></span>
           </div>
           <div class="bet-grid">
-            <button class="bet-option" id="manualBetBtn" type="button" style="border-color:rgba(196,90,255,.55);color:#e7c7ff">✎ Своя сумма</button>
+            <button class="bet-option" id="manualBetBtn" type="button" style="border-color:rgba(196,90,255,.55);color:#e7c7ff" data-i18n="trade.editBet">Изменить</button>
             <button class="bet-option selected" id="baseBetOption" data-bet="0.5">0.5 <span class="icon-gram"></span></button>
             <button class="bet-option" data-bet="5">5 <span class="icon-gram"></span></button>
             <button class="bet-option" data-bet="10">10 <span class="icon-gram"></span></button>
@@ -737,10 +737,10 @@
     <div class="sheet">
       <div class="sheet-handle"></div>
       <div class="flex items-center justify-between mb-3">
-        <div class="text-lg font-bold">Своя сумма ставки</div>
+        <div class="text-lg font-bold" data-i18n="trade.customBetTitle">Своя сумма ставки</div>
         <button class="sheet-close" onclick="closeManualBet()" aria-label="Закрыть">✕</button>
       </div>
-      <label for="manualBetInput" class="text-xs text-white/55 block mb-2">Сумма в Gram · минимум 0.1 Gram</label>
+      <label for="manualBetInput" class="text-xs text-white/55 block mb-2" data-i18n="trade.customBetLabel">Сумма в Gram · минимум 0.1 Gram</label>
       <input id="manualBetInput" type="number" min="0.1" step="0.001" inputmode="decimal" placeholder="Например, 1.25"
         class="w-full rounded-xl px-4 py-3 text-white outline-none mb-3" style="background:#192235;border:1px solid rgba(255,255,255,.12)" />
       <button id="saveManualBet" class="place-bet w-full">Подтвердить сумму</button>
@@ -838,6 +838,11 @@
       'profile.referralsSub': 'Ваша ссылка и список приглашённых',
       'profile.gifts0': '0 гифтов',
       'profile.addFunds': 'Пополнить',
+      'trade.recentWins': 'Недавние выигрыши',
+      'trade.recentWinsEmpty': 'Пока нет недавних выигрышей',
+      'trade.editBet': 'Изменить',
+      'trade.customBetTitle': 'Своя сумма ставки',
+      'trade.customBetLabel': 'Сумма в Gram · минимум 0.1 Gram',
     },
     en: {
       'nav.giveaways': 'Giveaways', 'nav.trade': 'Trade', 'nav.profile': 'Profile',
@@ -859,6 +864,11 @@
       'profile.referralsSub': 'Your link and invited list',
       'profile.gifts0': '0 gifts',
       'profile.addFunds': 'Add funds',
+      'trade.recentWins': 'Recent wins',
+      'trade.recentWinsEmpty': 'No recent wins yet',
+      'trade.editBet': 'Edit',
+      'trade.customBetTitle': 'Custom bet amount',
+      'trade.customBetLabel': 'Amount in Gram · minimum 0.1 Gram',
     }
   };
   let appLang = 'ru';
@@ -878,7 +888,10 @@
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const key = el.getAttribute('data-i18n');
       const val = I18N[lang][key];
-      if (val != null) el.textContent = val;
+      if (val == null) return;
+      // Keep live recent-win result text if a win was already written
+      if (el.id === 'recentWins' && el.dataset.hasWin === '1') return;
+      el.textContent = val;
     });
     // inventory badge
     const inv = document.getElementById('inventoryCount');
@@ -1280,6 +1293,7 @@
     $('bestWin').textContent = fmt(best) + ' Gram';
     $('recentWins').textContent = `${players[winner].name}: +${fmt(bank)} Gram`;
     $('recentWins').style.color = '#7ee7bb';
+    $('recentWins').dataset.hasWin = '1';
     setStatus(me ? `Вы выиграли ${fmt(bank)} Gram!` : `Победил ${players[winner].name}, банк ${fmt(bank)} Gram`);
     $('playerList').children[winner].classList.add('winner');
     draw(CANDLES);
@@ -1505,9 +1519,10 @@
     demoUserBet=demoSelectedAmount();
     demoClearTimers();
     demoPhase='waiting_bot';
-    // The bot joins immediately after the player confirms the demo stake.
-    // Its stake is about 50% of the player's current stake, never above it.
-    demoBotBet=Math.min(demoUserBet, Math.max(100, Math.round(demoUserBet * 0.5)));
+    // Bot stake is random in [50% .. 100%] of player stake (never higher),
+    // so odds stay proportional to bets — same rule as the real game.
+    const ratio = 0.5 + Math.random() * 0.5;
+    demoBotBet = Math.min(demoUserBet, Math.max(100, Math.round(demoUserBet * ratio)));
     demoSetButton(`✓ Demo Bet · ${fmt(demoUserBet)} Gram`,true);
     document.querySelectorAll('.bet-option').forEach(b=>b.disabled=true);
     startDemoRound();
@@ -1527,8 +1542,19 @@
     demoSetButton('DEMO ROUND IN PROGRESS',true);
   }
   function runDemoAnimation(players,zones) {
-    demoPhase='playing'; setSeed(Math.floor(Math.random()*2147483646)+1);
-    const winner=drawWinner(players); round.winner=winner; round.candles=makeCandles(zones[winner]);
+    demoSetButton('DEMO ROUND IN PROGRESS',true);
+    demoPhase='playing';
+    // Fair weighted draw by stake share (same rule as online). Use Math.random — not the chart seed.
+    const bank = players.reduce((s,p)=>s+p.bet,0);
+    let ticket = Math.random() * bank;
+    let winner = players.length - 1;
+    for (let i = 0; i < players.length; i++) {
+      ticket -= players[i].bet;
+      if (ticket < 0) { winner = i; break; }
+    }
+    // Seed only controls candle animation after the winner is already chosen.
+    setSeed(Math.floor(Math.random()*2147483646)+1);
+    round.winner=winner; round.candles=makeCandles(zones[winner]);
     const start=performance.now();
     function frame(){
       if(!demoMode||demoPhase!=='playing')return;
@@ -1537,7 +1563,12 @@
       if(k<1){demoAnimFrame=requestAnimationFrame(frame);return;}
       round.done=true;draw(CANDLES);
       document.querySelectorAll('.player-row').forEach((row,i)=>row.classList.toggle('winner',i===winner));
-      setStatus(winner===0?'YOU WIN · Demo round':'BOT WINS · Demo round');demoPhase='result';demoSetButton('↻ Play Again');
+      const userShare = bank > 0 ? (players[0].bet / bank * 100).toFixed(1) : '0';
+      const botShare = bank > 0 ? (players[1].bet / bank * 100).toFixed(1) : '0';
+      setStatus(winner===0
+        ? `YOU WIN · Demo · your chance was ${userShare}%`
+        : `BOT WINS · Demo · bot chance was ${botShare}%`);
+      demoPhase='result';demoSetButton('↻ Play Again');
     }
     demoAnimFrame=requestAnimationFrame(frame);
   }
