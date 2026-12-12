@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>TradeUp</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1237,22 +1237,39 @@
 
   function renderPlayers(players, zones) {
     const list = players || [];
-    if (list.length === 0) {
-      $('playerList').innerHTML = '';
-      return;
-    }
-    $('playerList').innerHTML = list.map((p, i) => {
+    const container = $('playerList');
+    container.replaceChildren();
+    list.forEach((p, i) => {
       const share = zones[i] ? zones[i].share : (1 / list.length);
       const pct = (share * 100).toFixed(1);
-      // flex-grow пропорционален доле ставки — зона занимает соответствующую высоту
-      return `<div class="player-row" style="flex:${Math.max(share, 0.08)} 1 0%;border-left-color:rgb(${COLORS[i % COLORS.length]})">
-        <span class="player-avatar" style="border-color:rgb(${COLORS[i % COLORS.length]})">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z"/></svg>
-        </span>
-        <span class="player-name">${p.name}</span>
-        <b class="player-chance">${pct}%</b>
-      </div>`;
-    }).join('');
+      const color = COLORS[i % COLORS.length];
+      const row = document.createElement('div');
+      row.className = 'player-row';
+      row.style.flex = `${Math.max(share, 0.08)} 1 0%`;
+      row.style.borderLeftColor = `rgb(${color})`;
+
+      const avatar = document.createElement('span');
+      avatar.className = 'player-avatar';
+      avatar.style.borderColor = `rgb(${color})`;
+      avatar.setAttribute('aria-hidden', 'true');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'currentColor');
+      const head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      head.setAttribute('cx', '12'); head.setAttribute('cy', '8'); head.setAttribute('r', '4.5');
+      const body = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      body.setAttribute('d', 'M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z');
+      svg.append(head, body); avatar.append(svg);
+
+      const playerName = document.createElement('span');
+      playerName.className = 'player-name';
+      playerName.textContent = String(p.name || 'Игрок').slice(0, 40);
+      const chance = document.createElement('b');
+      chance.className = 'player-chance';
+      chance.textContent = `${pct}%`;
+      row.append(avatar, playerName, chance);
+      container.append(row);
+    });
   }
 
   // Подписи стоят по центру своих зон и не наезжают друг на друга
@@ -1456,17 +1473,39 @@
 
   function renderNftList() {
     const list = $('nftList');
-    if (!inventory.length) { list.innerHTML = '<div class="text-sm text-white/45 text-center py-6">В инвентаре пока нет подарков</div>'; return; }
-    list.innerHTML = inventory.map(g =>
-      `<button class="nft-item${selectedNft && selectedNft.id === g.id ? ' selected' : ''}" data-id="${g.id}">
-        <span class="nft-emoji">${g.emoji}</span>
-        <span class="flex-1 min-w-0"><div class="font-semibold text-[15px] truncate">${g.collection}</div><div class="text-xs text-white/45">#${g.number}</div></span>
-        <span class="text-sky-300 font-semibold text-sm whitespace-nowrap">≈ ${fmt(giftValue(g))} <span class="icon-gram"></span></span>
-      </button>`).join('');
-    list.querySelectorAll('.nft-item').forEach(el => el.addEventListener('click', () => {
-      selectedNft = inventory.find(g => g.id === Number(el.dataset.id));
-      updateNftBtn(); closeNft();
-    }));
+    list.replaceChildren();
+    if (!inventory.length) {
+      const empty = document.createElement('div');
+      empty.className = 'text-sm text-white/45 text-center py-6';
+      empty.textContent = 'В инвентаре пока нет подарков';
+      list.append(empty);
+      return;
+    }
+    inventory.forEach(g => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `nft-item${selectedNft && selectedNft.id === g.id ? ' selected' : ''}`;
+      const emoji = document.createElement('span');
+      emoji.className = 'nft-emoji'; emoji.textContent = String(g.emoji || '🎁');
+      const details = document.createElement('span');
+      details.className = 'flex-1 min-w-0';
+      const collection = document.createElement('div');
+      collection.className = 'font-semibold text-[15px] truncate';
+      collection.textContent = String(g.collection || 'Подарок').slice(0, 60);
+      const number = document.createElement('div');
+      number.className = 'text-xs text-white/45';
+      number.textContent = `#${String(g.number ?? '').slice(0, 20)}`;
+      details.append(collection, number);
+      const value = document.createElement('span');
+      value.className = 'text-sky-300 font-semibold text-sm whitespace-nowrap';
+      value.textContent = `≈ ${fmt(giftValue(g))} Gram`;
+      button.append(emoji, details, value);
+      button.addEventListener('click', () => {
+        selectedNft = inventory.find(item => item.id === g.id) || null;
+        updateNftBtn(); closeNft();
+      });
+      list.append(button);
+    });
   }
   function openNft() { renderNftList(); showEl('nftModal'); }
   function closeNft() { hideEl('nftModal'); }
