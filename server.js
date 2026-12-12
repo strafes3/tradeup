@@ -157,9 +157,7 @@ function parseTelegramUser(initData, botToken) {
     if (calculated !== hash) return null;
     // auth_date не старше 24 часов
     const authDate = Number(params.get('auth_date') || 0);
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    // Reject missing, expired, and future-dated Telegram authentication data.
-    if (!Number.isSafeInteger(authDate) || authDate <= 0 || authDate > nowSeconds + 60 || nowSeconds - authDate > 86400) return null;
+    if (!authDate || Date.now() / 1000 - authDate > 86400) return null;
     const userRaw = params.get('user');
     if (!userRaw) return null;
     const user = JSON.parse(userRaw);
@@ -220,16 +218,7 @@ io.on('connection', socket => {
     socket.disconnect(true);
     return;
   }
-  const name = String(socket.data.displayName || userId).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 40) || `User${userId}`;
-  const eventWindows = new Map();
-  function allowEvent(eventName, maxEvents, windowMs) {
-    const now = Date.now();
-    const recent = (eventWindows.get(eventName) || []).filter(ts => now - ts < windowMs);
-    if (recent.length >= maxEvents) return false;
-    recent.push(now);
-    eventWindows.set(eventName, recent);
-    return true;
-  }
+  const name = socket.data.displayName || userId;
   const isNewUser = !users.has(userId);
   users.set(userId, { name });
   const referrerId = String(socket.data.referrerId || '');
@@ -270,12 +259,10 @@ io.on('connection', socket => {
   socket.emit('referrals:state', { users: [...(referrals.get(userId)?.values() || [])] });
   emitOnline();
   socket.on('referrals:get', () => {
-    if (!allowEvent('referrals:get', 5, 10_000)) return;
     socket.emit('referrals:state', { users: [...(referrals.get(userId)?.values() || [])] });
   });
 
   socket.on('round:join', () => {
-    if (!allowEvent('round:join', 10, 10_000)) return sendError(socket, 'Слишком много запросов. Подождите немного.');
     if (round.status === 'finished') return sendError(socket, 'Раунд завершается. Подождите следующий.');
     if (round.players.some(p => p.userId === userId)) return socket.emit('round:joined', { roundId: round.id });
     if (round.players.length >= MAX_PLAYERS) return sendError(socket, 'Раунд заполнен. Дождитесь следующего раунда.');
@@ -283,7 +270,6 @@ io.on('connection', socket => {
   });
 
   socket.on('bet:add', payload => {
-    if (!allowEvent('bet:add', 5, 10_000)) return sendError(socket, 'Слишком много запросов. Подождите немного.');
     const amount = Number(payload?.amount);
     if (!Number.isSafeInteger(amount) || amount < MIN_BET) return sendError(socket, 'Минимальная ставка — 0.1 TON.');
     if (!['waiting', 'betting'].includes(round.status)) return sendError(socket, 'Сейчас ставки закрыты.');

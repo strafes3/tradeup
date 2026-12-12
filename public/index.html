@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TradeUp</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -37,16 +37,9 @@
       radial-gradient(ellipse at 17% 30%, rgba(0,255,145,.13), transparent 22%),
       radial-gradient(ellipse at 70% 66%, rgba(0,130,255,.09), transparent 25%),
       linear-gradient(135deg, rgba(12,24,40,.34), rgba(4,12,24,.16)); }
-    .chart-glow { position:absolute; inset:0; background:radial-gradient(ellipse at 12% 48%, rgba(0,255,140,.07), transparent 34%); pointer-events:none; }
-    .chart-stage:after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.34; background-image:linear-gradient(rgba(185,205,225,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(185,205,225,.075) 1px,transparent 1px); background-size:100% 12.5%,12.5% 100%; mask-image:linear-gradient(90deg,rgba(0,0,0,.95),rgba(0,0,0,.7) 75%,transparent); }
-    .center-line { position:absolute; top:51%; left:0; right:0; border-top:1px dashed rgba(224,235,255,.35); z-index:1; }
-    .chart-meta { position:absolute; z-index:4; left:12px; top:10px; display:flex; align-items:center; gap:7px; pointer-events:none; }
-    .chart-live { display:flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid rgba(95,235,180,.2); border-radius:999px; background:rgba(5,18,23,.68); color:#a9f3d2; font-size:10px; font-weight:800; letter-spacing:.08em; backdrop-filter:blur(10px); }
-    .chart-live:before { content:""; width:6px; height:6px; border-radius:50%; background:#4ce0a4; box-shadow:0 0 10px #4ce0a4; }
-    .chart-pair { padding:5px 8px; border-radius:999px; color:rgba(224,236,245,.72); background:rgba(5,12,22,.55); border:1px solid rgba(210,230,245,.08); font-size:10px; font-weight:650; backdrop-filter:blur(10px); }
-    .chart-axis { position:absolute; z-index:1; left:10px; bottom:10px; color:rgba(204,220,235,.35); font:9px/1.8 ui-monospace,monospace; pointer-events:none; }
-    .chart-axis span { display:block; }
-        .single-candle { display:none !important; position:absolute; left:12%; top:calc(51% - 35px); width:10px; height:26px; background:#00ed91; box-shadow:0 0 12px #00ed91, 0 0 28px rgba(0,237,145,.55); border-radius:1px; }
+    .chart-glow { position:absolute; inset:0; background:radial-gradient(ellipse at 12% 48%, rgba(0,255,140,.07), transparent 34%); }
+    .center-line { position:absolute; top:51%; left:0; right:0; border-top:1px dashed rgba(224,235,255,.58); z-index:1; }
+        .single-candle { position:absolute; left:12%; top:calc(51% - 35px); width:10px; height:26px; background:#00ed91; box-shadow:0 0 12px #00ed91, 0 0 28px rgba(0,237,145,.55); border-radius:1px; }
     .single-candle:before { content:""; position:absolute; width:2px; height:44px; left:4px; top:-9px; background:#00ed91; box-shadow:0 0 8px #00ed91; }
     .player-list {
       position: absolute;
@@ -305,7 +298,7 @@
     .demo-mode #placeBet{background:linear-gradient(105deg,#287d70,#269b86 48%,#367d9e)!important}
 
     /* ---- TradeUp hub additions ---- */
-    .icon-points {
+    .icon-gram {
       display:inline-block; width:1em; height:1em; vertical-align:-0.12em;
       background: linear-gradient(145deg,#b8fff0,#5eead4 45%,#2dd4bf);
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 2.2 3.8 7v10L12 21.8 20.2 17V7L12 2.2zm0 2.3 6.2 3.6v7.8L12 19.5 5.8 15.9V8.1L12 4.5zm0 2.7-3.2 5.5h2.1v4.1h2.2v-4.1h2.1L12 7.2z'/%3E%3C/svg%3E") center/contain no-repeat;
@@ -586,18 +579,18 @@
         <div class="profile-balance-top">
           <div>
             <div class="profile-label" data-i18n="profile.balance">Доступный баланс</div>
-            <div class="profile-balance-value"><span id="profileBalanceValue">0</span> <span class="profile-currency">points</span></div>
+            <div class="profile-balance-value"><span id="profileBalanceValue">0</span> <span class="profile-currency">Gram</span></div>
           </div>
           <button class="profile-add-funds" type="button" onclick="setStatus('Пополнение пока недоступно')" data-i18n="profile.addFunds">Пополнить</button>
         </div>
         <div class="profile-balance-foot">
-          <div><span data-i18n="profile.currencyLabel">Игровая валюта</span><b>points</b></div>
+          <div><span data-i18n="profile.currencyLabel">Игровая валюта</span><b>Gram</b></div>
         </div>
       </div>
 
       <div class="profile-stats">
         <div class="profile-stat"><div class="profile-stat-mark"></div><div class="profile-stat-label" data-i18n="profile.totalGames">Сыграно раундов</div><div id="totalGames" class="profile-stat-value">0</div></div>
-        <div class="profile-stat"><div class="profile-stat-mark" style="background:#d6b77c"></div><div class="profile-stat-label" data-i18n="profile.bestWin">Лучший выигрыш</div><div id="bestWin" class="profile-stat-value">0 points</div></div>
+        <div class="profile-stat"><div class="profile-stat-mark" style="background:#d6b77c"></div><div class="profile-stat-label" data-i18n="profile.bestWin">Лучший выигрыш</div><div id="bestWin" class="profile-stat-value">0 Gram</div></div>
       </div>
 
       <div class="profile-section-label">Ваш TradeUp</div>
@@ -624,7 +617,7 @@
               <button class="daily-btn ready" id="dailyBtn" onclick="openSpin()">🎁 Бесплатно</button>
             </div>
             <div class="flex items-center gap-2 text-sky-300 font-semibold">
-              <span class="text-xs text-white/55 font-bold">PTS</span><span id="tonBalance">100.0</span><span class="text-xl">+</span>
+              <span class="text-2xl"><span class="icon-gram"></span></span><span id="tonBalance">100.0</span><span class="text-xl">+</span>
             </div>
           </div>
           <div class="text-sm text-white/65 mb-1" data-i18n="trade.recentWins">Недавние выигрыши</div>
@@ -633,10 +626,10 @@
           </div>
           <div class="traders-status flex items-center justify-between mt-2">
             <span class="text-sm text-white/75" id="onlineLabel"><span data-i18n="trade.online">Онлайн</span> <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mx-1"></span><b id="onlineCount" class="text-white">0</b></span>
-            <span class="text-xs text-white/60">Мин. очки: <b class="text-white">0.1</b></span>
+            <span class="text-xs text-white/60">Min bet: <b class="text-white">0.1 Gram</b></span>
           </div>
           <div id="demoBanner" class="demo-banner hidden">
-            <span><b>БЕСПЛАТНЫЙ РЕЖИМ</b><small>Раунд на виртуальные очки</small></span>
+            <span><b>DEMO MODE</b><small>Private practice round · no Gram involved</small></span>
             <button id="exitDemoBtn" type="button">Exit demo ✕</button>
           </div>
         </div>
@@ -644,10 +637,8 @@
         <div class="chart-stage flex-1 min-h-0 mx-3 mt-1 relative">
           <div class="chart-glow"></div>
           <div class="center-line"></div>
-          <div class="chart-meta"><span class="chart-live">LIVE ROUND</span><span class="chart-pair">TRADEUP · DEMO</span></div>
-          <div class="chart-axis" aria-hidden="true"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
           <canvas id="roundCanvas"></canvas>
-          <div class="single-candle hidden" aria-hidden="true"></div>
+          <div class="single-candle" aria-label="Одна небольшая зеленая свеча"></div>
           <div id="playerList" class="player-list"></div>
           <div id="roundStatus" class="round-status" data-i18n-status="trade.waitingPlayers">Ожидание игроков…</div>
         </div>
@@ -655,7 +646,7 @@
         <div class="trade-controls px-4 pt-3 pb-3">
           <div class="flex items-center justify-between mb-3 text-sm">
             <span class="text-white/75"><span data-i18n="trade.traders">Трейдеров</span> <span class="text-emerald-400">●</span> <b id="roundPlayers">0</b></span>
-            <span class="text-white/70">Мин. очки: <b class="text-white">0.1</b></span>
+            <span class="text-white/70">Min bet: <b class="text-white">0.1 Gram</b></span>
           </div>
           <div class="bet-grid">
             <button class="bet-option" id="manualBetBtn" type="button" aria-label="Edit bet" title="Edit" style="border-color:rgba(196,90,255,.55);color:#e8eef8;display:grid;place-items:center;padding:0;min-width:0">
@@ -663,13 +654,13 @@
                 <path fill="currentColor" d="M3.4 17.2 14.9 5.7c.5-.5 1.3-.5 1.8 0l1.6 1.6c.5.5.5 1.3 0 1.8L7 20.4c-.2.2-.4.3-.7.3H3.6c-.4 0-.6-.4-.4-.8l.2-2.7zm12.3-10.1L6.2 16.6l-.1 1.3 1.3-.1 9.5-9.5-1.2-1.2zM16.8 5.2l1.2 1.2.9-.9c.3-.3.3-.8 0-1.1l-.2-.2c-.3-.3-.8-.3-1.1 0l-.8.9z"/>
               </svg>
             </button>
-            <button class="bet-option selected" id="baseBetOption" data-bet="0.5">0.5 <span class="icon-points"></span></button>
-            <button class="bet-option" data-bet="5">5 <span class="icon-points"></span></button>
-            <button class="bet-option" data-bet="10">10 <span class="icon-points"></span></button>
+            <button class="bet-option selected" id="baseBetOption" data-bet="0.5">0.5 <span class="icon-gram"></span></button>
+            <button class="bet-option" data-bet="5">5 <span class="icon-gram"></span></button>
+            <button class="bet-option" data-bet="10">10 <span class="icon-gram"></span></button>
             <button class="bet-option" data-bet="Max">Max</button>
           </div>
-          <button id="placeBet" class="place-bet w-full">Внести очки <b id="betAmount">0.5</b></button>
-          <button id="demoEntryBtn" class="demo-entry" type="button">Тренировочный режим <span>↗</span></button>
+          <button id="placeBet" class="place-bet w-full"><span class="icon-gram"></span> Place a Bet <b id="betAmount">0.5</b> Gram</button>
+          <button id="demoEntryBtn" class="demo-entry" type="button">Try Demo Mode <span>↗</span></button>
         </div>
       </section>
 
@@ -704,16 +695,16 @@
       <p class="info-p" data-i18n="info.p2">Шанс игрока = его ставка ÷ общий банк. Чем больше ставка — тем выше шанс и тем больше его зона на графике. Шансы видны рядом с игроком и обновляются при каждой новой ставке.</p>
       <table class="info-table">
         <tr><th data-i18n="info.thBets">Пример: ставки</th><th data-i18n="info.thBank">Банк</th><th data-i18n="info.thChance">Шанс</th></tr>
-        <tr><td data-i18n="info.exA">Игрок А — 1 points</td><td>5 points</td><td>20%</td></tr>
-        <tr><td data-i18n="info.exB">Игрок Б — 2 points</td><td>5 points</td><td>40%</td></tr>
-        <tr><td data-i18n="info.exC">Игрок В — 2 points</td><td>5 points</td><td>40%</td></tr>
+        <tr><td data-i18n="info.exA">Игрок А — 1 Gram</td><td>5 Gram</td><td>20%</td></tr>
+        <tr><td data-i18n="info.exB">Игрок Б — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
+        <tr><td data-i18n="info.exC">Игрок В — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
       </table>
 
       <div class="info-h" data-i18n="info.h3">Выигрыш</div>
-      <p class="info-p" data-i18n="info.p3">Победитель забирает весь банк раунда. Минимальная ставка — 0.1 очка.</p>
+      <p class="info-p" data-i18n="info.p3">Победитель забирает весь банк раунда. Минимальная ставка — 0.1 Gram.</p>
 
       <div class="info-h" data-i18n="info.h4">Ставка в NFT</div>
-      <p class="info-p" data-i18n="info.p4">Подарок оценивается по рыночной стоимости (floor) в момент ставки. Шанс считается по этой стоимости так же, как и для points.</p>
+      <p class="info-p" data-i18n="info.p4">Подарок оценивается по рыночной стоимости (floor) в момент ставки. Шанс считается по этой стоимости так же, как и для Gram.</p>
 
       <div class="info-h" data-i18n="info.h5">Бесплатный прокрут раз в 24 часа</div>
       <p class="info-p" data-i18n="info.p5">Раз в сутки можно бесплатно запустить график в одиночку. Награда зависит от зоны остановки. Шансы каждой награды:</p>
@@ -730,7 +721,7 @@
         <div class="text-lg font-bold">Ставка в NFT</div>
         <button class="sheet-close" onclick="closeNft()" aria-label="Закрыть">✕</button>
       </div>
-      <div class="text-xs text-white/50 mt-1 mb-3">Стоимость — рыночная цена подарка в Telepoints (floor)</div>
+      <div class="text-xs text-white/50 mt-1 mb-3">Стоимость — рыночная цена подарка в Telegram (floor)</div>
       <div id="nftList" class="space-y-2"></div>
     </div>
   </div>
@@ -740,7 +731,7 @@
     <div class="flex items-center justify-between">
       <div>
         <div class="text-lg font-bold">Бесплатный прокрут</div>
-        <div class="text-xs text-white/50">Раз в 24 часа · награда в points</div>
+        <div class="text-xs text-white/50">Раз в 24 часа · награда в Gram</div>
       </div>
       <button class="sheet-close" onclick="closeSpin()" aria-label="Закрыть">✕</button>
     </div>
@@ -755,7 +746,7 @@
         <div class="text-lg font-bold" data-i18n="trade.customBetTitle">Своя сумма ставки</div>
         <button class="sheet-close" onclick="closeManualBet()" aria-label="Закрыть">✕</button>
       </div>
-      <label for="manualBetInput" class="text-xs text-white/55 block mb-2" data-i18n="trade.customBetLabel">Сумма в points · минимум 0.1 очка</label>
+      <label for="manualBetInput" class="text-xs text-white/55 block mb-2" data-i18n="trade.customBetLabel">Сумма в Gram · минимум 0.1 Gram</label>
       <input id="manualBetInput" type="number" min="0.1" step="0.001" inputmode="decimal" placeholder="Например, 1.25"
         class="w-full rounded-xl px-4 py-3 text-white outline-none mb-3" style="background:#192235;border:1px solid rgba(255,255,255,.12)" />
       <button id="saveManualBet" class="place-bet w-full">Подтвердить сумму</button>
@@ -791,7 +782,7 @@
 <script>
   let tradeupReferralConfig = { botUsername: '', miniAppShortName: '' };
   fetch('/config').then(r => r.json()).then(c => { tradeupReferralConfig = c || tradeupReferralConfig; }).catch(() => {});
-  const tg = window.Telepoints?.WebApp;
+  const tg = window.Telegram?.WebApp;
   if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#080d18'); tg.setBackgroundColor('#080d18'); }
   const user = tg?.initDataUnsafe?.user;
   if (user) {
@@ -864,7 +855,7 @@
       'trade.roundRunning': 'Раунд идёт…',
       'trade.nextRound': 'Ожидание следующего раунда…',
       'trade.customBetTitle': 'Своя сумма ставки',
-      'trade.customBetLabel': 'Сумма в points · минимум 0.1 очка',
+      'trade.customBetLabel': 'Сумма в Gram · минимум 0.1 Gram',
       'info.title': 'Как это работает',
       'info.h1': 'Всё решает случай',
       'info.p1': 'Каждый раунд — это «колесо фортуны». Победитель выбирается случайно (криптографическим генератором) в момент закрытия ставок. График движется как колесо и останавливается в зоне победителя. Повлиять на результат после закрытия ставок нельзя.',
@@ -873,13 +864,13 @@
       'info.thBets': 'Пример: ставки',
       'info.thBank': 'Банк',
       'info.thChance': 'Шанс',
-      'info.exA': 'Игрок А — 1 points',
-      'info.exB': 'Игрок Б — 2 points',
-      'info.exC': 'Игрок В — 2 points',
+      'info.exA': 'Игрок А — 1 Gram',
+      'info.exB': 'Игрок Б — 2 Gram',
+      'info.exC': 'Игрок В — 2 Gram',
       'info.h3': 'Выигрыш',
-      'info.p3': 'Победитель забирает весь банк раунда. Минимальная ставка — 0.1 очка.',
+      'info.p3': 'Победитель забирает весь банк раунда. Минимальная ставка — 0.1 Gram.',
       'info.h4': 'Ставка в NFT',
-      'info.p4': 'Подарок оценивается по рыночной стоимости (floor) в момент ставки. Шанс считается по этой стоимости так же, как и для points.',
+      'info.p4': 'Подарок оценивается по рыночной стоимости (floor) в момент ставки. Шанс считается по этой стоимости так же, как и для Gram.',
       'info.h5': 'Бесплатный прокрут раз в 24 часа',
       'info.p5': 'Раз в сутки можно бесплатно запустить график в одиночку. Награда зависит от зоны остановки. Шансы каждой награды:',
       'info.p6': 'Размер зоны на графике бесплатного прокрута одинаковый для всех наград — реальный шанс указан в таблице и на графике.',
@@ -915,7 +906,7 @@
       'trade.roundRunning': 'Round in progress…',
       'trade.nextRound': 'Waiting for next round…',
       'trade.customBetTitle': 'Custom bet amount',
-      'trade.customBetLabel': 'Amount in points · minimum 0.1 очка',
+      'trade.customBetLabel': 'Amount in Gram · minimum 0.1 Gram',
       'info.title': 'How it works',
       'info.h1': 'Chance decides everything',
       'info.p1': 'Each round is a fortune wheel. The winner is chosen randomly (cryptographic RNG) when bets close. The chart moves like a wheel and stops in the winner zone. You cannot influence the result after bets are closed.',
@@ -924,13 +915,13 @@
       'info.thBets': 'Example: stakes',
       'info.thBank': 'Pot',
       'info.thChance': 'Odds',
-      'info.exA': 'Player A — 1 points',
-      'info.exB': 'Player B — 2 points',
-      'info.exC': 'Player C — 2 points',
+      'info.exA': 'Player A — 1 Gram',
+      'info.exB': 'Player B — 2 Gram',
+      'info.exC': 'Player C — 2 Gram',
       'info.h3': 'Payout',
-      'info.p3': 'The winner takes the full pot. Minimum bet is 0.1 очка.',
+      'info.p3': 'The winner takes the full pot. Minimum bet is 0.1 Gram.',
       'info.h4': 'NFT stakes',
-      'info.p4': 'A gift is valued at its market floor price at bet time. Odds use that value the same way as points stakes.',
+      'info.p4': 'A gift is valued at its market floor price at bet time. Odds use that value the same way as Gram stakes.',
       'info.h5': 'Free spin once every 24 hours',
       'info.p5': 'Once a day you can run a solo chart for free. The reward depends on the stop zone. Odds for each reward:',
       'info.p6': 'Free-spin chart zones are equal in size — real odds are shown in the table and on the chart.',
@@ -942,7 +933,7 @@
       const saved = localStorage.getItem('tradeup_lang');
       if (saved === 'ru' || saved === 'en') return saved;
     } catch (e) {}
-    const tgLang = (window.Telepoints?.WebApp?.initDataUnsafe?.user?.language_code || '').toLowerCase();
+    const tgLang = (window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || '').toLowerCase();
     if (tgLang.startsWith('en')) return 'en';
     return 'ru';
   }
@@ -1122,7 +1113,7 @@
     const botUsername = tradeupReferralConfig.botUsername || '';
     const appShortName = tradeupReferralConfig.miniAppShortName || '';
     const linkEl = document.getElementById('referralLinkText');
-    const myId = window.Telepoints?.WebApp?.initDataUnsafe?.user?.id;
+    const myId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
     if (botUsername && appShortName && myId) linkEl.textContent = `https://t.me/${botUsername}/${appShortName}?startapp=ref_${myId}`;
     else linkEl.textContent = 'Ссылка появится после настройки BOT_USERNAME и MINI_APP_SHORT_NAME в Railway.';
   });
@@ -1140,7 +1131,7 @@
   function restoreBaseBetCell() {
     if (!baseBetOption) return;
     baseBetOption.dataset.bet = '0.5';
-    baseBetOption.innerHTML = '0.5 <span class="icon-points"></span>';
+    baseBetOption.innerHTML = '0.5 <span class="icon-gram"></span>';
   }
   document.querySelectorAll('.bet-option').forEach(button => {
     button.addEventListener('click', () => {
@@ -1156,7 +1147,7 @@
       document.querySelectorAll('.bet-option').forEach(item => item.classList.remove('selected'));
       button.classList.add('selected');
       document.getElementById('betAmount').textContent = button.dataset.bet;
-      if (demoMode && ['choose','retry'].includes(demoPhase)) demoSetButton(`▶ Внести очки · ${fmt(demoSelectedAmount())} points`);
+      if (demoMode && ['choose','retry'].includes(demoPhase)) demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} Gram`);
       selectedNft = null;
       updateNftBtn();
     });
@@ -1165,22 +1156,22 @@
   document.getElementById('saveManualBet')?.addEventListener('click', () => {
     const value = Number(String(document.getElementById('manualBetInput').value).replace(',', '.'));
     if (!Number.isFinite(value) || value < 0.1 || value > 100000) {
-      alert('Введите корректную сумму не меньше 0.1 очка.');
+      alert('Введите корректную сумму не меньше 0.1 Gram.');
       return;
     }
     customBetAmount = Math.round(value * 1000) / 1000;
     baseBetOption.dataset.bet = String(customBetAmount);
-    baseBetOption.innerHTML = `${customBetAmount} <span class="icon-points"></span>`;
+    baseBetOption.innerHTML = `${customBetAmount} <span class="icon-gram"></span>`;
     document.querySelectorAll('.bet-option').forEach(item => item.classList.remove('selected'));
     baseBetOption.classList.add('selected');
     document.getElementById('betAmount').textContent = String(customBetAmount);
     selectedNft = null;
     closeManualBet();
-    if (demoMode && ['choose','retry'].includes(demoPhase)) demoSetButton(`▶ Внести очки · ${fmt(demoSelectedAmount())} points`);
+    if (demoMode && ['choose','retry'].includes(demoPhase)) demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} Gram`);
   });
 
   // ===== ТЕСТОВЫЙ РАУНД =====
-  // Деньги считаются в тысячных долях points (1 = 0.001 points, целые числа), чтобы не было ошибок округления.
+  // Деньги считаются в тысячных долях Gram (1 = 0.001 Gram, целые числа), чтобы не было ошибок округления.
   const COUNTDOWN_MS = 10000, CHART_MS = 7000, RESULT_MS = 5000, CANDLES = 28;
   const COLORS = ['80,190,158', '87,158,225', '224,164,92', '165,132,220', '220,112,130'];
   const $ = id => document.getElementById(id);
@@ -1246,39 +1237,22 @@
 
   function renderPlayers(players, zones) {
     const list = players || [];
-    const container = $('playerList');
-    container.replaceChildren();
-    list.forEach((p, i) => {
+    if (list.length === 0) {
+      $('playerList').innerHTML = '';
+      return;
+    }
+    $('playerList').innerHTML = list.map((p, i) => {
       const share = zones[i] ? zones[i].share : (1 / list.length);
       const pct = (share * 100).toFixed(1);
-      const color = COLORS[i % COLORS.length];
-      const row = document.createElement('div');
-      row.className = 'player-row';
-      row.style.flex = `${Math.max(share, 0.08)} 1 0%`;
-      row.style.borderLeftColor = `rgb(${color})`;
-
-      const avatar = document.createElement('span');
-      avatar.className = 'player-avatar';
-      avatar.style.borderColor = `rgb(${color})`;
-      avatar.setAttribute('aria-hidden', 'true');
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'currentColor');
-      const head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      head.setAttribute('cx', '12'); head.setAttribute('cy', '8'); head.setAttribute('r', '4.5');
-      const body = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      body.setAttribute('d', 'M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z');
-      svg.append(head, body); avatar.append(svg);
-
-      const playerName = document.createElement('span');
-      playerName.className = 'player-name';
-      playerName.textContent = String(p.name || 'Игрок').slice(0, 40);
-      const chance = document.createElement('b');
-      chance.className = 'player-chance';
-      chance.textContent = `${pct}%`;
-      row.append(avatar, playerName, chance);
-      container.append(row);
-    });
+      // flex-grow пропорционален доле ставки — зона занимает соответствующую высоту
+      return `<div class="player-row" style="flex:${Math.max(share, 0.08)} 1 0%;border-left-color:rgb(${COLORS[i % COLORS.length]})">
+        <span class="player-avatar" style="border-color:rgb(${COLORS[i % COLORS.length]})">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z"/></svg>
+        </span>
+        <span class="player-name">${p.name}</span>
+        <b class="player-chance">${pct}%</b>
+      </div>`;
+    }).join('');
   }
 
   // Подписи стоят по центру своих зон и не наезжают друг на друга
@@ -1369,7 +1343,7 @@
       amount = Math.round(Number(choice) * 1000); // 0.5 → 500
     }
     if (!Number.isFinite(amount) || amount < 100) {
-      setStatus('Минимальная ставка 0.1 очка');
+      setStatus('Минимальная ставка 0.1 Gram');
       return;
     }
     // Отправляем на сервер. Списание баланса и старт раунда делает только сервер.
@@ -1395,7 +1369,7 @@
       round.view.forEach((v, i) => ['from', 'to'].forEach(key => v[key] += (round.zones[i][key] - v[key]) * 0.2));
       setStatus(Math.ceil((COUNTDOWN_MS - t) / 1000), true);
       const info = document.createElement('small');
-      info.textContent = round.note || `Ваша ставка: ${fmt(round.players[0].bet)} points`;
+      info.textContent = round.note || `Ваша ставка: ${fmt(round.players[0].bet)} Gram`;
       $('roundStatus').append(info);
       draw(0);
     } else {
@@ -1415,11 +1389,11 @@
     if (me) { balance += bank; best = Math.max(best, bank); }
     showBalance();
     $('totalGames').textContent = games;
-    $('bestWin').textContent = fmt(best) + ' points';
-    $('recentWins').textContent = `${players[winner].name}: +${fmt(bank)} points`;
+    $('bestWin').textContent = fmt(best) + ' Gram';
+    $('recentWins').textContent = `${players[winner].name}: +${fmt(bank)} Gram`;
     $('recentWins').style.color = '#7ee7bb';
     $('recentWins').dataset.hasWin = '1';
-    setStatus(me ? `Вы выиграли ${fmt(bank)} points!` : `Победил ${players[winner].name}, банк ${fmt(bank)} points`);
+    setStatus(me ? `Вы выиграли ${fmt(bank)} Gram!` : `Победил ${players[winner].name}, банк ${fmt(bank)} Gram`);
     $('playerList').children[winner].classList.add('winner');
     draw(CANDLES);
     setTimeout(resetRound, RESULT_MS);
@@ -1450,7 +1424,7 @@
   function closeInfo() { hideEl('infoModal'); }
 
   // ---------- NFT-ставка ----------
-  // Рыночная (floor) цена подарков в points по коллекциям.
+  // Рыночная (floor) цена подарков в Gram по коллекциям.
   // TODO: в бою тянуть с вашего бэкенда (Portals / Tonnel / GetGems и т.п.) и обновлять раз в N минут.
   // Сейчас здесь тестовые цифры.
   const GIFT_FLOOR = { 'Toy Bear': 12.4, 'Swiss Watch': 38.5, 'Heart Locket': 120, "Durov's Cap": 480 };
@@ -1482,39 +1456,17 @@
 
   function renderNftList() {
     const list = $('nftList');
-    list.replaceChildren();
-    if (!inventory.length) {
-      const empty = document.createElement('div');
-      empty.className = 'text-sm text-white/45 text-center py-6';
-      empty.textContent = 'В инвентаре пока нет подарков';
-      list.append(empty);
-      return;
-    }
-    inventory.forEach(g => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `nft-item${selectedNft && selectedNft.id === g.id ? ' selected' : ''}`;
-      const emoji = document.createElement('span');
-      emoji.className = 'nft-emoji'; emoji.textContent = String(g.emoji || '🎁');
-      const details = document.createElement('span');
-      details.className = 'flex-1 min-w-0';
-      const collection = document.createElement('div');
-      collection.className = 'font-semibold text-[15px] truncate';
-      collection.textContent = String(g.collection || 'Подарок').slice(0, 60);
-      const number = document.createElement('div');
-      number.className = 'text-xs text-white/45';
-      number.textContent = `#${String(g.number ?? '').slice(0, 20)}`;
-      details.append(collection, number);
-      const value = document.createElement('span');
-      value.className = 'text-sky-300 font-semibold text-sm whitespace-nowrap';
-      value.textContent = `≈ ${fmt(giftValue(g))} points`;
-      button.append(emoji, details, value);
-      button.addEventListener('click', () => {
-        selectedNft = inventory.find(item => item.id === g.id) || null;
-        updateNftBtn(); closeNft();
-      });
-      list.append(button);
-    });
+    if (!inventory.length) { list.innerHTML = '<div class="text-sm text-white/45 text-center py-6">В инвентаре пока нет подарков</div>'; return; }
+    list.innerHTML = inventory.map(g =>
+      `<button class="nft-item${selectedNft && selectedNft.id === g.id ? ' selected' : ''}" data-id="${g.id}">
+        <span class="nft-emoji">${g.emoji}</span>
+        <span class="flex-1 min-w-0"><div class="font-semibold text-[15px] truncate">${g.collection}</div><div class="text-xs text-white/45">#${g.number}</div></span>
+        <span class="text-sky-300 font-semibold text-sm whitespace-nowrap">≈ ${fmt(giftValue(g))} <span class="icon-gram"></span></span>
+      </button>`).join('');
+    list.querySelectorAll('.nft-item').forEach(el => el.addEventListener('click', () => {
+      selectedNft = inventory.find(g => g.id === Number(el.dataset.id));
+      updateNftBtn(); closeNft();
+    }));
   }
   function openNft() { renderNftList(); showEl('nftModal'); }
   function closeNft() { hideEl('nftModal'); }
@@ -1534,7 +1486,7 @@
   const REW_SUM = REWARDS.reduce((s, r) => s + r.chance, 0);
   const SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000, SPIN_MS = 6500, SPIN_KEY = 'tu_next_spin';
   const rewardPct = r => +(r.chance / REW_SUM * 100).toFixed(2) + '%';
-  const rewardName = r => r.ton ? `+${r.ton} points` : 'Ничего';
+  const rewardName = r => r.ton ? `+${r.ton} Gram` : 'Ничего';
   let spin = null;
 
   // TODO: в бою время следующего прокрута и сам розыгрыш должны храниться/считаться на сервере.
@@ -1608,7 +1560,7 @@
     spin.done = true;
     const r = REWARDS[spin.idx], amount = Math.round(r.ton * 1000);
     if (amount) { balance += amount; showBalance(); }
-    $('spinStatus').textContent = amount ? `Вы выиграли ${r.ton} points!` : 'В этот раз ничего. Попробуйте через 24 часа';
+    $('spinStatus').textContent = amount ? `Вы выиграли ${r.ton} Gram!` : 'В этот раз ничего. Попробуйте через 24 часа';
     drawSpin(CANDLES); refreshDaily();
   }
 
@@ -1617,12 +1569,12 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-  // Подключение: в Telepoints — initData, локально — ?devUserId=
+  // Подключение: в Telegram — initData, локально — ?devUserId=
   const _devUser = new URLSearchParams(location.search).get('devUserId') || '';
-  const _initData = (window.Telepoints && Telepoints.WebApp && Telepoints.WebApp.initData) || '';
+  const _initData = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '';
   let myUserId = _devUser;
-  if (window.Telepoints?.WebApp?.initDataUnsafe?.user?.id) {
-    myUserId = String(Telepoints.WebApp.initDataUnsafe.user.id);
+  if (window.Telegram?.WebApp?.initDataUnsafe?.user?.id) {
+    myUserId = String(Telegram.WebApp.initDataUnsafe.user.id);
   }
 
   // ===== ИЗОЛИРОВАННЫЙ DEMO MODE =====
@@ -1650,7 +1602,7 @@
     document.querySelector('.single-candle')?.classList.add('hidden');
     document.querySelector('.center-line')?.classList.add('hidden');
     lockControls(false); document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
-    demoSetButton(`▶ Внести очки · ${fmt(demoSelectedAmount())} points`);
+    demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} Gram`);
     startDemoEntryWindow();
   }
   function startDemoEntryWindow() {
@@ -1670,7 +1622,7 @@
     // so odds stay proportional to bets — same rule as the real game.
     const ratio = 0.5 + Math.random() * 0.5;
     demoBotBet = Math.min(demoUserBet, Math.max(100, Math.round(demoUserBet * ratio)));
-    demoSetButton(`✓ Очки внесены · ${fmt(demoUserBet)} points`,true);
+    demoSetButton(`✓ Demo Bet · ${fmt(demoUserBet)} Gram`,true);
     document.querySelectorAll('.bet-option').forEach(b=>b.disabled=true);
     startDemoRound();
   }
@@ -1722,7 +1674,7 @@
   function exitDemoMode() {
     if(!demoMode)return; demoClearTimers();demoMode=false;demoPhase='off';demoUserBet=demoBotBet=0;round=null;showBalance();
     document.querySelector('.app')?.classList.remove('demo-mode');$('demoBanner').classList.add('hidden');$('demoEntryBtn').classList.remove('hidden');$('onlineLabel').classList.remove('hidden');
-    $('placeBet').innerHTML='Внести очки <b id="betAmount">0.5</b>';$('betAmount').textContent=document.querySelector('.bet-option.selected')?.dataset.bet||'0.5';
+    $('placeBet').innerHTML='<span class="icon-gram"></span> Place a Bet <b id="betAmount">0.5</b> Gram';$('betAmount').textContent=document.querySelector('.bet-option.selected')?.dataset.bet||'0.5';
     lockControls(false);document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);renderPlayers(idle,makeZones(idle));$('roundPlayers').textContent='0';
     document.querySelector('.single-candle')?.classList.remove('hidden');document.querySelector('.center-line')?.classList.remove('hidden');setStatus('Reconnecting to online game…');
     if(!tradeupSocket.connected)tradeupSocket.connect();
@@ -1731,10 +1683,10 @@
   $('exitDemoBtn').addEventListener('click',exitDemoMode);
   $('placeBet').addEventListener('click',()=>{
     if(!demoMode)return;
-    if(demoPhase==='retry'){startDemoEntryWindow();demoSetButton(`▶ Внести очки · ${fmt(demoSelectedAmount())} points`);return;}
+    if(demoPhase==='retry'){startDemoEntryWindow();demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} Gram`);return;}
     if(demoPhase==='result'){
       demoClearTimers();round=null;ctx.clearRect(0,0,canvas.width,canvas.height);draw(0);$('playerList').replaceChildren();$('roundPlayers').textContent='0';
-      demoSetButton(`▶ Внести очки · ${fmt(demoSelectedAmount())} points`);document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
+      demoSetButton(`▶ Place Demo Bet · ${fmt(demoSelectedAmount())} Gram`);document.querySelectorAll('.bet-option').forEach(b=>b.disabled=false);
       document.querySelector('.single-candle')?.classList.add('hidden');document.querySelector('.center-line')?.classList.add('hidden');startDemoEntryWindow();
     } else submitDemoBet();
   });
@@ -1909,7 +1861,7 @@
     console.log('Ставка принята', data);
     // Не затираем статус большим текстом — только если сейчас нет активного отсчёта
     if (!activeClockStatus) {
-      setStatus(`Ставка ${fmt(data.amount)} points принята`);
+      setStatus(`Ставка ${fmt(data.amount)} Gram принята`);
     }
   });
 
@@ -1971,8 +1923,8 @@
       });
 
       setStatus(me
-        ? `Вы выиграли ${fmt(data.pool)} points!`
-        : `Победил ${data.winnerName} · банк ${fmt(data.pool)} points`);
+        ? `Вы выиграли ${fmt(data.pool)} Gram!`
+        : `Победил ${data.winnerName} · банк ${fmt(data.pool)} Gram`);
 
       setTimeout(() => {
         animating = false;
@@ -2025,7 +1977,7 @@
     console.warn('TradeUp: соединение потеряно');
     if (!tradeupAuthorized) {
       authGateTitle.textContent = 'Нет доступа';
-      authGateMessage.textContent = 'Откройте TradeUp через Telepoints. Если режим приватный, войти может только владелец.';
+      authGateMessage.textContent = 'Откройте TradeUp через Telegram. Если режим приватный, войти может только владелец.';
       authGate.classList.remove('hidden');
     } else {
       setStatus('Соединение потеряно…');
@@ -2036,16 +1988,16 @@
 
 
 <script>
-  // Launch directly into the game hub and expand Telepoints Mini App.
+  // Launch directly into the game hub and expand Telegram Mini App.
   try {
-    if (window.Telepoints && Telepoints.WebApp) {
-      Telepoints.WebApp.ready();
-      Telepoints.WebApp.expand();
-      Telepoints.WebApp.setHeaderColor('#080b12');
-      Telepoints.WebApp.setBackgroundColor('#080b12');
+    if (window.Telegram && Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+      Telegram.WebApp.setHeaderColor('#080b12');
+      Telegram.WebApp.setBackgroundColor('#080b12');
       setLanguage(detectInitialLang());
     }
-  } catch (e) { console.debug('Telepoints WebApp UI setup skipped', e); }
+  } catch (e) { console.debug('Telegram WebApp UI setup skipped', e); }
 
   // Native-feeling press feedback for touch and mouse.
   (() => {
