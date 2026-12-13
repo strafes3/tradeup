@@ -337,7 +337,7 @@
       -webkit-user-select: none;
     }
     .nav-btn {
-      width: 25% !important;
+      width: 33.33% !important;
       font-size: 10px !important;
       font-weight: 600;
       position: relative;
@@ -363,7 +363,7 @@
     }
     .nav-pill {
       position: absolute; top: 4px; bottom: 4px; left: 4px;
-      width: calc((100% - 8px) / 4);
+      width: calc((100% - 8px) / 3);
       border-radius: 22px; z-index: 1;
       background: linear-gradient(160deg, rgba(141,235,208,.18), rgba(80,160,180,.10));
       border: 1px solid rgba(141,235,208,.22);
@@ -482,45 +482,26 @@
       border-color:transparent; box-shadow:0 6px 16px rgba(94,234,212,.2);
     }
 
-
-
-    /* Rooms screen: visual prototype, no server-side matchmaking yet */
-    .rooms-scroll{padding:16px 16px 22px;}
-    .rooms-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 0 18px;}
-    .rooms-eyebrow{font-size:9px;letter-spacing:.2em;font-weight:800;color:#8debd0;text-transform:uppercase;}
-    .rooms-title{font-size:25px;line-height:1.15;font-weight:800;letter-spacing:-.045em;margin-top:5px;color:#f2f7f6;}
-    .rooms-subtitle{font-size:12px;line-height:1.5;color:rgba(216,229,235,.56);margin-top:7px;max-width:230px;}
-    .room-create-btn{flex:0 0 auto;padding:10px 12px;border-radius:13px;background:linear-gradient(135deg,#9be8d2,#62bca9);color:#082019;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(67,190,157,.18);}
-    .rooms-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:20px;}
-    .rooms-summary-item{padding:12px 10px;border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));border:1px solid rgba(220,235,255,.09);}
-    .rooms-summary-value{font-size:19px;font-weight:800;letter-spacing:-.04em;color:#eaf7f2;}
-    .rooms-summary-label{font-size:9px;color:rgba(216,229,235,.48);margin-top:3px;}
-    .rooms-section-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;}
-    .rooms-section-title{font-size:13px;font-weight:750;color:#eaf1f2;}
-    .rooms-filter{font-size:10px;color:#91d9c4;padding:6px 9px;border-radius:10px;background:rgba(141,235,208,.08);border:1px solid rgba(141,235,208,.13);}
-    .room-card{padding:14px;border-radius:18px;margin-bottom:10px;background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));border:1px solid rgba(220,235,255,.10);box-shadow:0 12px 28px rgba(0,0,0,.16);}
-    .room-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
-    .room-name{font-size:14px;font-weight:750;color:#f1f7f5;}
-    .room-code{font-size:9px;color:rgba(216,229,235,.38);margin-top:4px;letter-spacing:.08em;}
-    .room-status{font-size:9px;font-weight:750;padding:6px 8px;border-radius:9px;color:#a6f1d7;background:rgba(86,210,166,.10);border:1px solid rgba(86,210,166,.18);white-space:nowrap;}
-    .room-status.waiting{color:#d9c18a;background:rgba(217,193,138,.09);border-color:rgba(217,193,138,.16);}
-    .room-card-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:13px;color:rgba(216,229,235,.58);font-size:10px;}
-    .room-card-meta span{display:flex;align-items:center;gap:5px;}
-    .room-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(220,235,255,.07);}
-    .room-avatars{display:flex;align-items:center;padding-left:2px;}
-    .room-avatar{width:24px;height:24px;margin-left:-3px;border-radius:50%;display:grid;place-items:center;font-size:10px;border:2px solid #111a24;background:#293b4a;color:#d9eee8;}
-    .room-avatar:first-child{margin-left:0;}
-    .room-open-btn{padding:8px 13px;border-radius:11px;color:#b9f4e3;background:rgba(141,235,208,.10);border:1px solid rgba(141,235,208,.20);font-size:10px;font-weight:750;}
-    .rooms-empty-note{margin-top:14px;padding:13px 14px;border-radius:15px;background:rgba(255,255,255,.025);border:1px dashed rgba(220,235,255,.12);color:rgba(216,229,235,.45);font-size:10px;line-height:1.5;text-align:center;}
-    .room-modal-field{width:100%;margin-top:7px;padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(220,235,255,.12);color:#f3f8f6;font-size:13px;outline:none;}
-    .room-modal-field:focus{border-color:rgba(141,235,208,.48);}
-    .room-modal-label{display:block;margin-top:15px;color:rgba(216,229,235,.6);font-size:11px;font-weight:650;}
-    .room-modal-choice{display:flex;gap:8px;margin-top:8px;}
-    .room-choice{flex:1;padding:10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(220,235,255,.10);color:#cbd8dc;font-size:11px;}
-    .room-choice.active{background:rgba(141,235,208,.11);border-color:rgba(141,235,208,.35);color:#a8f0d9;}
-    @media(max-width:370px){.rooms-title{font-size:22px}.room-create-btn{padding:9px 10px}.room-card{padding:12px}}
-
-  </style>
+  
+    /* XP progression panel */
+    .xp-entry{width:100%;margin-top:16px;padding:12px 13px;display:grid;grid-template-columns:34px minmax(0,1fr) 18px;grid-template-rows:auto 5px;column-gap:10px;row-gap:8px;align-items:center;text-align:left;border-radius:15px;border:1px solid rgba(126,220,190,.2);background:linear-gradient(105deg,rgba(26,65,61,.72),rgba(22,31,49,.92));color:#eefaf5;position:relative;z-index:2}
+    .xp-entry-icon{grid-row:1/3;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#b8f5d9,#65b99e);color:#102a27;font-size:19px;box-shadow:0 4px 14px rgba(79,190,151,.2)}
+    .xp-entry-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.xp-entry-copy b{font-size:12px;font-weight:800}.xp-entry-copy small{font-size:9px;color:#a8c4bc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .xp-entry-track{grid-column:2/3;height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.xp-entry-track i,.xp-progress i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#65c9a4,#c5f3d9);box-shadow:0 0 10px rgba(101,201,164,.35)}
+    .xp-entry-arrow{grid-column:3;grid-row:1/3;color:#a8c4bc;font-size:22px}
+    .xp-sheet{padding:10px 18px 22px;max-height:88vh;overflow-y:auto;border:1px solid rgba(132,207,181,.18);background:linear-gradient(155deg,#111e2b,#0b111c 72%)}
+    .xp-modal-head{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.xp-kicker{font-size:9px;letter-spacing:.2em;color:#83d8b7;font-weight:800}.xp-modal-head h2{font-size:20px;font-weight:800;margin-top:4px}.xp-close{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.07);color:#dce9e5}
+    .xp-level-card{position:relative;padding:17px;border-radius:18px;background:linear-gradient(120deg,#1d3d3b,#172b38 65%,#282044);border:1px solid rgba(139,220,194,.2);display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:center}
+    .xp-level-orb{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:22px;font-weight:900;color:#10251f;background:linear-gradient(145deg,#d4f5df,#69c49f);box-shadow:0 5px 18px rgba(89,190,148,.22)}
+    .xp-level-info{display:flex;flex-direction:column;gap:3px}.xp-level-info span{font-size:8px;letter-spacing:.16em;color:#9bc8b9;font-weight:800}.xp-level-info strong{font-size:17px}.xp-level-info small{font-size:10px;color:#b1c9c2}.xp-total{position:absolute;right:16px;top:18px;font-size:10px;color:#c5f3d9;font-weight:800}
+    .xp-progress{grid-column:1/3;height:8px;margin-top:14px;background:rgba(255,255,255,.1);border-radius:9px;overflow:hidden}.xp-progress-foot{grid-column:1/3;display:flex;justify-content:space-between;font-size:9px;color:#9db7b0;margin-top:3px}.xp-progress-foot b{color:#d8eee5}
+    .xp-section-title{font-size:12px;font-weight:800;margin:20px 0 9px;color:#e8f4ef}.xp-reward-row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.065)}.xp-reward-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(118,205,169,.12);color:#9ce3c2;font-size:18px}.xp-reward-row span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}.xp-reward-row b{font-size:11px}.xp-reward-row small{font-size:9px;color:#91a9a4}.xp-reward-row em{font-size:10px;color:#b8e7d0;font-style:normal;font-weight:800}.xp-reward-row.locked{opacity:.55}.xp-note{font-size:9px;line-height:1.5;color:#809b94;margin-top:14px}
+    /* Subtle chart depth without changing round logic */
+    .chart-stage{isolation:isolate;border:1px solid rgba(121,205,177,.12);box-shadow:inset 0 0 42px rgba(25,92,77,.09),0 10px 30px rgba(0,0,0,.18)}
+    .chart-stage:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:linear-gradient(rgba(139,205,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(139,205,184,.045) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.85),transparent 92%)}
+    .chart-stage .round-status{z-index:4;padding:7px 10px;border-radius:10px;background:rgba(8,16,25,.72);border:1px solid rgba(135,211,183,.12);backdrop-filter:blur(8px)}
+    @media(max-width:380px){.xp-total{position:static;grid-column:2;grid-row:2;margin-top:4px}.xp-entry{column-gap:8px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -616,42 +597,6 @@
     </div>
   </section>
 
-
-  <section id="roomsPage" class="page hidden flex-1 min-h-0 flex-col">
-    <div class="scroll-area rooms-scroll">
-      <div class="rooms-heading">
-        <div>
-          <div class="rooms-eyebrow">TRADEUP / MULTIPLAYER</div>
-          <div class="rooms-title">Игровые комнаты</div>
-          <div class="rooms-subtitle">Собирай компанию, создавай приватные комнаты и играй вместе.</div>
-        </div>
-        <button id="createRoomBtn" class="room-create-btn" type="button">＋ Создать</button>
-      </div>
-      <div class="rooms-summary">
-        <div class="rooms-summary-item"><div class="rooms-summary-value">08</div><div class="rooms-summary-label">Комнат онлайн</div></div>
-        <div class="rooms-summary-item"><div class="rooms-summary-value">24</div><div class="rooms-summary-label">Игрока сейчас</div></div>
-        <div class="rooms-summary-item"><div class="rooms-summary-value">2–20</div><div class="rooms-summary-label">Игроков в комнате</div></div>
-      </div>
-      <div class="rooms-section-head"><div class="rooms-section-title">Открытые комнаты</div><span class="rooms-filter">● Доступны</span></div>
-      <div class="room-card">
-        <div class="room-card-top"><div><div class="room-name">Ночная смена</div><div class="room-code">ROOM #TU-2048</div></div><span class="room-status waiting">Ожидание</span></div>
-        <div class="room-card-meta"><span>♙ 4 / 8 игроков</span><span>◷ Набор участников</span></div>
-        <div class="room-card-foot"><div class="room-avatars"><span class="room-avatar">M</span><span class="room-avatar">A</span><span class="room-avatar">K</span><span class="room-avatar">+1</span></div><button class="room-open-btn" type="button" data-room-preview="Ночная смена">Посмотреть</button></div>
-      </div>
-      <div class="room-card">
-        <div class="room-card-top"><div><div class="room-name">Свободная игра</div><div class="room-code">ROOM #TU-1832</div></div><span class="room-status">Идёт раунд</span></div>
-        <div class="room-card-meta"><span>♙ 6 / 10 игроков</span><span>◷ Следующий раунд скоро</span></div>
-        <div class="room-card-foot"><div class="room-avatars"><span class="room-avatar">D</span><span class="room-avatar">S</span><span class="room-avatar">V</span><span class="room-avatar">+3</span></div><button class="room-open-btn" type="button" data-room-preview="Свободная игра">Посмотреть</button></div>
-      </div>
-      <div class="room-card">
-        <div class="room-card-top"><div><div class="room-name">Тихий уголок</div><div class="room-code">ROOM #TU-1706</div></div><span class="room-status waiting">Ожидание</span></div>
-        <div class="room-card-meta"><span>♙ 2 / 5 игроков</span><span>◷ Набор участников</span></div>
-        <div class="room-card-foot"><div class="room-avatars"><span class="room-avatar">L</span><span class="room-avatar">R</span></div><button class="room-open-btn" type="button" data-room-preview="Тихий уголок">Посмотреть</button></div>
-      </div>
-      <div class="rooms-empty-note">Это предварительный макет комнат. Список, приглашения и подключение игроков заработают после реализации серверной логики.</div>
-    </div>
-  </section>
-
   <section id="profilePage" class="page hidden flex-1 min-h-0 flex-col">
     <div class="scroll-area profile-page-scroll">
       <div class="profile-hero">
@@ -662,6 +607,12 @@
             <div id="userName" class="profile-user-name">Трейдер</div>
           </div>
         </div>
+        <button class="xp-entry" type="button" onclick="openXpPanel()" aria-label="Открыть прогресс XP">
+          <span class="xp-entry-icon">✦</span>
+          <span class="xp-entry-copy"><b>Уровень 1</b><small><span id="xpCurrent">120</span> / 500 XP до следующего уровня</small></span>
+          <span class="xp-entry-track"><i style="width:24%"></i></span>
+          <span class="xp-entry-arrow">›</span>
+        </button>
       </div>
 
       <div class="profile-balance">
@@ -782,33 +733,12 @@
       <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg></span>
       <span data-i18n="nav.trade">Трейд</span>
     </button>
-    <button class="nav-btn" id="roomsTab" data-page="rooms" type="button">
-      <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/><rect x="13.5" y="14.5" width="7" height="6" rx="1.5"/></svg></span>
-      <span>Комнаты</span>
-    </button>
     <button class="nav-btn" id="profileTab" data-page="profile" type="button">
       <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg></span>
       <span data-i18n="nav.profile">Профиль</span>
     </button>
   </nav>
 <!-- Инфо: как всё работает -->
-
-  <div id="createRoomModal" class="overlay dim hidden" onclick="if(event.target===this)closeCreateRoom()">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="flex items-center justify-between mb-2"><div class="text-lg font-bold">Новая комната</div><button class="sheet-close" type="button" onclick="closeCreateRoom()" aria-label="Закрыть">✕</button></div>
-      <div class="text-xs text-white/45 leading-5">Настрой комнату для совместной игры с друзьями.</div>
-      <label class="room-modal-label" for="roomNameInput">Название комнаты</label>
-      <input id="roomNameInput" class="room-modal-field" maxlength="24" placeholder="Например, Команда друзей" />
-      <div class="room-modal-label">Тип комнаты</div>
-      <div class="room-modal-choice"><button class="room-choice active" type="button" data-room-type="private">🔒 Приватная</button><button class="room-choice" type="button" data-room-type="public">🌐 Открытая</button></div>
-      <div class="room-modal-label">Максимум игроков</div>
-      <select id="roomCapacity" class="room-modal-field"><option value="4">4 игрока</option><option value="8" selected>8 игроков</option><option value="12">12 игроков</option><option value="20">20 игроков</option></select>
-      <button id="roomCreateConfirm" class="place-bet w-full mt-5" type="button">Создать макет комнаты</button>
-      <div class="text-[10px] text-white/35 text-center mt-3">Создание и приглашения пока работают только как визуальный прототип.</div>
-    </div>
-  </div>
-
   <div id="infoModal" class="overlay dim hidden" onclick="if(event.target===this)closeInfo()">
     <div class="sheet">
       <div class="sheet-handle"></div>
@@ -922,22 +852,20 @@
     if (user.photo_url) avatarEl.src = user.photo_url;
   }
   function showPage(page) {
-    const pages = ['trade', 'profile', 'giveaways', 'rooms'];
+    const pages = ['trade', 'profile', 'giveaways'];
     if (!pages.includes(page)) page = 'trade';
     const isTrade = page === 'trade';
     const isProfile = page === 'profile';
     const isGw = page === 'giveaways';
-    const isRooms = page === 'rooms';
     document.getElementById('tradePage')?.classList.toggle('hidden', !isTrade);
     document.getElementById('profilePage')?.classList.toggle('hidden', !isProfile);
     document.getElementById('giveawaysPage')?.classList.toggle('hidden', !isGw);
-    document.getElementById('roomsPage')?.classList.toggle('hidden', !isRooms);
+    // header visible on profile only (no settings on giveaways)
     document.getElementById('profileHeader')?.classList.toggle('hidden', !isProfile);
     document.querySelector('.settings-action')?.classList.toggle('hidden-settings', !isProfile);
     document.getElementById('tradeTab')?.classList.toggle('active', isTrade);
     document.getElementById('profileTab')?.classList.toggle('active', isProfile);
     document.getElementById('giveawaysTab')?.classList.toggle('active', isGw);
-    document.getElementById('roomsTab')?.classList.toggle('active', isRooms);
     closeSettings();
     if (isGw || isProfile) syncGiveawayProfile();
     if (window.__navSetActive) window.__navSetActive(page);
@@ -1147,28 +1075,28 @@
     const nav = document.getElementById('bottomNav');
     const pill = document.getElementById('navPill');
     if (!nav || !pill) return;
-    const tabs = [document.getElementById('giveawaysTab'), document.getElementById('tradeTab'), document.getElementById('roomsTab'), document.getElementById('profileTab')];
-    const pages = ['giveaways', 'trade', 'rooms', 'profile'];
+    const tabs = [document.getElementById('giveawaysTab'), document.getElementById('tradeTab'), document.getElementById('profileTab')];
+    const pages = ['giveaways', 'trade', 'profile'];
     let dragging = false;
     let activeIdx = 1;
     let skipShowPage = false;
 
     function slotWidth() {
       const rect = nav.getBoundingClientRect();
-      return (rect.width - 8) / 4; // four navigation slots
+      return (rect.width - 8) / 3; // matches CSS left:4px + width calc
     }
     function ratioFromX(clientX) {
       const rect = nav.getBoundingClientRect();
       const x = clientX - rect.left - 4;
-      const max = Math.max(slotWidth() * 3, 1);
-      return Math.min(3, Math.max(0, x / slotWidth() - 0.5)); // center of finger -> continuous 0..3
+      const max = Math.max(slotWidth() * 2, 1);
+      return Math.min(2, Math.max(0, x / slotWidth() - 0.5)); // center of finger -> continuous 0..2
     }
     function indexFromRatio(r) {
-      return Math.min(3, Math.max(0, Math.round(r)));
+      return Math.min(2, Math.max(0, Math.round(r)));
     }
     function movePillPx(ratio, animate) {
       const w = slotWidth();
-      const x = Math.min(3, Math.max(0, ratio)) * w;
+      const x = Math.min(2, Math.max(0, ratio)) * w;
       if (!animate) pill.style.transition = 'none';
       else pill.style.transition = 'transform .32s cubic-bezier(.22,.9,.25,1)';
       pill.style.transform = `translate3d(${x}px,0,0)`;
@@ -1233,24 +1161,6 @@
   })();
 
 
-
-  function closeCreateRoom() { document.getElementById('createRoomModal')?.classList.add('hidden'); }
-  document.getElementById('createRoomBtn')?.addEventListener('click', () => {
-    document.getElementById('roomNameInput').value = '';
-    document.getElementById('createRoomModal').classList.remove('hidden');
-  });
-  document.querySelectorAll('[data-room-type]').forEach(btn => btn.addEventListener('click', () => {
-    document.querySelectorAll('[data-room-type]').forEach(x => x.classList.toggle('active', x === btn));
-  }));
-  document.getElementById('roomCreateConfirm')?.addEventListener('click', () => {
-    const name = document.getElementById('roomNameInput').value.trim();
-    if (!name) { document.getElementById('roomNameInput').focus(); return; }
-    closeCreateRoom();
-    setStatus('Макет комнаты «' + name.replace(/[<>]/g, '') + '» готов. Серверное создание добавим позже.');
-  });
-  document.querySelectorAll('[data-room-preview]').forEach(btn => btn.addEventListener('click', () => {
-    setStatus('«' + btn.dataset.roomPreview + '»: просмотр макета. Подключение появится позже.');
-  }));
 
   function closeInventoryInfo() { document.getElementById('inventoryInfoModal').classList.add('hidden'); }
   document.getElementById('inventoryMenuBtn')?.addEventListener('click', (e) => { if (isUiBlockedBySettings(e) || isSettingsOpen()) return; document.getElementById('inventoryInfoModal').classList.remove('hidden'); });
@@ -2148,6 +2058,10 @@
     }
   } catch (e) { console.debug('Telegram WebApp UI setup skipped', e); }
 
+  // XP panel: presentation-only prototype; progression data will be connected later.
+  function openXpPanel() { document.getElementById('xpModal')?.classList.remove('hidden'); }
+  function closeXpPanel() { document.getElementById('xpModal')?.classList.add('hidden'); }
+
   // Native-feeling press feedback for touch and mouse.
   (() => {
     const selector = 'button, [role="button"]';
@@ -2169,6 +2083,30 @@
     }, { passive: true });
   })();
 </script>
+
+
+
+  <div id="xpModal" class="overlay dim hidden" onclick="if(event.target===this)closeXpPanel()">
+    <div class="sheet xp-sheet">
+      <div class="sheet-handle"></div>
+      <div class="xp-modal-head">
+        <div><div class="xp-kicker">TRADEUP / PROGRESSION</div><h2>Опыт и уровень</h2></div>
+        <button class="xp-close" type="button" onclick="closeXpPanel()" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="xp-level-card">
+        <div class="xp-level-orb">1</div>
+        <div class="xp-level-info"><span>ТЕКУЩИЙ УРОВЕНЬ</span><strong>Новичок</strong><small>120 из 500 XP</small></div>
+        <div class="xp-total">✦ 120 XP</div>
+        <div class="xp-progress"><i style="width:24%"></i></div>
+        <div class="xp-progress-foot"><span>Уровень 1</span><b>Ещё 380 XP</b><span>Уровень 2</span></div>
+      </div>
+      <div class="xp-section-title">Следующие награды</div>
+      <div class="xp-reward-row"><span class="xp-reward-icon">✧</span><span><b>Уровень 2</b><small>Новый титул профиля</small></span><em>500 XP</em></div>
+      <div class="xp-reward-row"><span class="xp-reward-icon">◇</span><span><b>Уровень 3</b><small>Рамка аватара</small></span><em>1 200 XP</em></div>
+      <div class="xp-reward-row locked"><span class="xp-reward-icon">♛</span><span><b>Уровень 5</b><small>Особый значок</small></span><em>3 000 XP</em></div>
+      <p class="xp-note">XP — отдельный показатель игрового прогресса. Он не является валютой и не обменивается на Gram.</p>
+    </div>
+  </div>
 
 </body>
 </html>
