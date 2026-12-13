@@ -38,7 +38,7 @@
       radial-gradient(ellipse at 70% 66%, rgba(0,130,255,.09), transparent 25%),
       linear-gradient(135deg, rgba(12,24,40,.34), rgba(4,12,24,.16)); }
     .chart-glow { position:absolute; inset:0; background:radial-gradient(ellipse at 12% 48%, rgba(0,255,140,.07), transparent 34%); }
-    .center-line { display:none !important; } /* midline drawn on canvas at h/2 */
+    .center-line { position:absolute; top:50%; left:0; right:0; border-top:1px dashed rgba(224,235,255,.58); z-index:1; }
         .single-candle { position:absolute; left:12%; top:calc(51% - 35px); width:10px; height:26px; background:#00ed91; box-shadow:0 0 12px #00ed91, 0 0 28px rgba(0,237,145,.55); border-radius:1px; }
     .single-candle:before { content:""; position:absolute; width:2px; height:44px; left:4px; top:-9px; background:#00ed91; box-shadow:0 0 8px #00ed91; }
     .player-list {
@@ -502,13 +502,6 @@
     .xp-round-toast.show{opacity:1;transform:translateY(0)}
     .round-result-card{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);width:min(82%,310px);padding:17px 16px 15px;border-radius:18px;text-align:center;background:linear-gradient(155deg,rgba(17,37,43,.97),rgba(12,19,32,.98));border:1px solid rgba(255,211,119,.42);box-shadow:0 12px 38px rgba(0,0,0,.45),0 0 24px rgba(245,190,88,.10);opacity:0;visibility:hidden;transition:opacity .22s,transform .22s;pointer-events:none}
     .round-result-card.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
-    .round-result-continue{margin-top:12px;width:100%;height:42px;border:0;border-radius:12px;font-weight:700;font-size:13px;color:#06140f;background:linear-gradient(135deg,#9ef3d8,#5eead4);box-shadow:0 8px 20px rgba(94,234,212,.2)}
-    .round-result-kicker{font-size:10px;letter-spacing:.14em;color:rgba(255,211,119,.75);margin-bottom:6px}
-    .round-result-name{font-size:18px;font-weight:800;color:#f4f7f5;margin:4px 0}
-    .round-result-bank{font-size:12px;color:rgba(220,235,230,.65);margin-top:4px}
-    .round-result-xp{margin-top:10px;display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.28);color:#9ef3d8;font-size:12px;font-weight:800}
-    .xp-round-toast.show{opacity:1;transform:translateY(0);animation:xpToastIn .35s ease-out}
-    @keyframes xpToastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
     .round-result-avatar{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#d9f7e7,#72c7a6);color:#123329;font-size:21px;font-weight:900;border:2px solid rgba(255,220,145,.8)}
     .round-result-kicker{font-size:9px;letter-spacing:.18em;color:#e8c77d;font-weight:900}
     .round-result-name{font-size:17px;font-weight:900;color:#f5f7fb;margin:5px 0}
@@ -719,14 +712,7 @@
           <div class="single-candle" aria-label="Одна небольшая зеленая свеча"></div>
           <div id="playerList" class="player-list"></div>
           <div id="xpRoundToast" class="xp-round-toast" aria-live="polite"></div>
-          <div id="roundResultCard" class="round-result-card" aria-live="polite">
-            <div class="round-result-avatar" id="roundResultAvatar">★</div>
-            <div class="round-result-kicker" id="roundResultKicker">РАУНД ЗАВЕРШЁН</div>
-            <div class="round-result-name" id="roundResultName">Winner</div>
-            <div class="round-result-bank" id="roundResultBank"></div>
-            <div class="round-result-xp" id="roundResultXp">✦ +3 XP</div>
-            <button type="button" class="round-result-continue" id="roundResultContinue" onclick="hideDemoResult()">Далее</button>
-          </div>
+          <div id="roundResultCard" class="round-result-card" aria-live="polite"><div class="round-result-avatar" id="roundResultAvatar">★</div><div class="round-result-kicker">ROUND COMPLETE</div><div class="round-result-name" id="roundResultName">Winner</div><div class="round-result-bank" id="roundResultBank"></div><div class="round-result-xp" id="roundResultXp">✦ +3 XP</div></div>
           <div id="roundStatus" class="round-status" data-i18n-status="trade.waitingPlayers">Ожидание игроков…</div>
         </div>
 
@@ -1357,148 +1343,84 @@
   // progress: сколько свечей уже нарисовано (дробное число = свеча в движении)
   function draw(progress) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
-    if (canvas.width !== bw || canvas.height !== bh) {
-      canvas.width = bw; canvas.height = bh;
+    if (!w || !h) return; // открыта другая вкладка
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = true;
-
     const zones = round ? round.view : makeZones(idle);
-    if (round) {
-      zones.forEach((z, i) => {
-        const win = round.done && i === round.winner;
-        const y = z.from * h;
-        const zoneH = Math.max(1, (z.to - z.from) * h);
-        // Single clean fill — no stacked overlays that look uneven
-        ctx.fillStyle = win
-          ? 'rgba(212, 175, 55, 0.20)'
-          : `rgba(${COLORS[i % COLORS.length]}, 0.10)`;
-        ctx.fillRect(0, Math.round(y), w, Math.round(zoneH));
-        if (win) {
-          ctx.strokeStyle = 'rgba(255, 214, 120, 0.90)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(0, Math.round(y) + 0.5);
-          ctx.lineTo(w, Math.round(y) + 0.5);
-          ctx.moveTo(0, Math.round(y + zoneH) + 0.5);
-          ctx.lineTo(w, Math.round(y + zoneH) + 0.5);
-          ctx.stroke();
-        }
-      });
-    }
-
-    // True chart midline (canvas coords), independent of CSS overlays
-    ctx.save();
-    ctx.strokeStyle = 'rgba(200, 230, 220, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.moveTo(0, Math.round(h * 0.5) + 0.5);
-    ctx.lineTo(w - 134, Math.round(h * 0.5) + 0.5);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-
+    zones.forEach((z, i) => {
+      const win = round && round.done && i === round.winner;
+      if (round) {
+        const y = z.from * h, zoneH = (z.to - z.from) * h;
+        ctx.fillStyle = `rgba(${COLORS[i]},${win ? 0.22 : 0.09})`;
+        ctx.fillRect(0, y, w, zoneH);
+        // Clear, continuous borders make the winning band unambiguous when motion stops.
+        ctx.strokeStyle = win ? 'rgba(255,218,139,.82)' : 'rgba(224,238,245,.42)';
+        ctx.lineWidth = win ? 1.5 : 1;
+        ctx.beginPath(); ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(w, Math.round(y) + .5); ctx.stroke();
+        if (i === zones.length - 1) { ctx.beginPath(); ctx.moveTo(0, Math.round(y + zoneH) + .5); ctx.lineTo(w, Math.round(y + zoneH) + .5); ctx.stroke(); }
+      }
+    });
+    // placeLabels больше не нужен — список игроков через flex
     if (!round || !progress) return;
     paintCandles(ctx, w, h, round.candles, progress, 134);
   }
 
-
-
   // Свечи: используется и в основной игре, и в бесплатном прокруте (pad = ширина правой колонки)
   function paintCandles(cx, w, h, candles, progress, pad) {
-    if (!candles || !candles.length) return;
-    const area = Math.max(40, w - pad - 16);
-    const step = area / CANDLES;
-    const bodyW = Math.max(2.5, Math.min(7, step * 0.52));
-
+    const step = (w - pad - 16) / CANDLES;
     for (let i = 0; i < Math.ceil(progress); i++) {
-      const c = candles[i];
-      if (!c) continue;
-      const part = Math.min(1, progress - i);
+      const c = candles[i], part = Math.min(1, progress - i);
       const now = c.open + (c.close - c.open) * part;
       const x = 8 + step * (i + 0.5);
-      // In this chart y grows downward: smaller value = higher on screen
-      const bull = now <= c.open; // price moved "up" toward top
-      const bodyColor = bull ? '#12D18A' : '#F0435A';
-      const tipColor  = bull ? '#6AF3B8' : '#FF8A9A';
-      const glowColor = bull ? 'rgba(18,209,138,0.28)' : 'rgba(240,67,90,0.26)';
-
-      const top = (part < 1 ? Math.min(c.open, now) : Math.min(c.high, c.open, c.close)) * h;
-      const bot = (part < 1 ? Math.max(c.open, now) : Math.max(c.low, c.open, c.close)) * h;
+      const up = now <= c.open;
+      const color = up ? '#18e69a' : '#ff5570';
+      const glow = up ? 'rgba(24,230,154,.55)' : 'rgba(255,85,112,.48)';
+      const wickTop = (part < 1 ? Math.min(c.open, now) : c.high) * h;
+      const wickBottom = (part < 1 ? Math.max(c.open, now) : c.low) * h;
       const bodyTop = Math.min(c.open, now) * h;
-      const bodyH = Math.max(2, Math.abs(now - c.open) * h);
+      const bodyHeight = Math.max(3, Math.abs(now - c.open) * h);
+      const bodyWidth = Math.max(3, step * 0.58);
 
-      // --- Pass 1: soft glow underlay (no blur on sharp edges) ---
       cx.save();
-      cx.globalAlpha = 0.55;
-      cx.fillStyle = glowColor;
-      cx.fillRect(x - bodyW * 0.85, bodyTop - 1, bodyW * 1.7, bodyH + 2);
-      cx.strokeStyle = glowColor;
-      cx.lineWidth = 2.4;
-      cx.lineCap = 'round';
-      cx.beginPath();
-      cx.moveTo(x, top);
-      cx.lineTo(x, bot);
-      cx.stroke();
-      cx.restore();
-
-      // --- Pass 2: sharp wick ---
-      cx.save();
-      cx.strokeStyle = tipColor;
+      // Soft halo pass, deliberately blurred only slightly.
+      cx.strokeStyle = color;
+      cx.fillStyle = color;
+      cx.shadowColor = glow;
+      cx.shadowBlur = 3;
       cx.lineWidth = 1.15;
-      cx.lineCap = 'butt';
-      cx.beginPath();
-      cx.moveTo(x, top);
-      cx.lineTo(x, bot);
-      cx.stroke();
-      cx.restore();
+      cx.beginPath(); cx.moveTo(x, wickTop); cx.lineTo(x, wickBottom); cx.stroke();
+      cx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
 
-      // --- Pass 3: sharp body ---
-      cx.save();
-      const grad = cx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyH);
-      if (bull) {
-        grad.addColorStop(0, '#5EF0B0');
-        grad.addColorStop(0.45, '#12D18A');
-        grad.addColorStop(1, '#0BA86C');
+      // Sharp core pass keeps candle edges crisp on high-DPI phone screens.
+      cx.shadowBlur = 0;
+      cx.globalAlpha = 1;
+      cx.strokeStyle = up ? '#8affcb' : '#ffb0bd';
+      cx.lineWidth = 1.1;
+      cx.beginPath(); cx.moveTo(x, wickTop); cx.lineTo(x, wickBottom); cx.stroke();
+      const grad = cx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyHeight);
+      if (up) {
+        grad.addColorStop(0, '#72ffc0'); grad.addColorStop(1, '#12c987');
       } else {
-        grad.addColorStop(0, '#FF7A8C');
-        grad.addColorStop(0.45, '#F0435A');
-        grad.addColorStop(1, '#C91F3A');
+        grad.addColorStop(0, '#ff91a4'); grad.addColorStop(1, '#ec3e60');
       }
       cx.fillStyle = grad;
-      const bx = Math.round(x - bodyW / 2);
-      cx.fillRect(bx, Math.round(bodyTop), Math.round(bodyW), Math.round(bodyH));
-      // crisp 1px edge
-      cx.strokeStyle = bull ? 'rgba(180,255,220,0.35)' : 'rgba(255,180,190,0.30)';
-      cx.lineWidth = 1;
-      cx.strokeRect(bx + 0.5, Math.round(bodyTop) + 0.5, Math.round(bodyW) - 1, Math.max(1, Math.round(bodyH) - 1));
+      cx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
       cx.restore();
 
-      // live price guide on the active candle
       if (i === Math.ceil(progress) - 1) {
         cx.save();
-        cx.strokeStyle = bull ? 'rgba(18,209,138,0.45)' : 'rgba(240,67,90,0.45)';
+        cx.strokeStyle = up ? 'rgba(114,255,192,.65)' : 'rgba(255,145,164,.65)';
         cx.lineWidth = 1;
-        cx.setLineDash([3, 4]);
-        cx.beginPath();
-        cx.moveTo(x, now * h);
-        cx.lineTo(w - pad, now * h);
-        cx.stroke();
-        cx.setLineDash([]);
-        cx.fillStyle = bodyColor;
-        cx.beginPath();
-        cx.arc(w - pad, now * h, 2.6, 0, Math.PI * 2);
-        cx.fill();
+        cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(x, now * h); cx.lineTo(w - pad, now * h); cx.stroke(); cx.setLineDash([]);
+        cx.beginPath(); cx.arc(w - pad, now * h, 3.2, 0, Math.PI * 2); cx.fillStyle = color; cx.fill();
         cx.restore();
       }
     }
   }
-
 
   function setStatus(text, big, i18nKey) {
     const el = $('roundStatus');
@@ -1827,7 +1749,7 @@
   function runDemoAnimation(players,zones) {
     demoSetButton('DEMO ROUND IN PROGRESS',true);
     demoPhase='playing';
-    awardDemoXP(1, '✦ +1 XP', 'demo-part-' + Date.now());
+    awardDemoXP(1, '✦ +1 XP · участие в раунде');
     // Fair weighted draw by stake share (same rule as online). Use Math.random — not the chart seed.
     const bank = players.reduce((s,p)=>s+p.bet,0);
     let ticket = Math.random() * bank;
@@ -1852,13 +1774,8 @@
       setStatus(winner===0
         ? `YOU WIN · Demo · your chance was ${userShare}%`
         : `BOT WINS · Demo · bot chance was ${botShare}%`);
-      const demoRoundKey = 'demo-' + (round && round._xpKey ? round._xpKey : Date.now());
-      if (winner === 0) {
-        awardDemoXP(3, '✦ +3 XP', demoRoundKey + '-win');
-        showDemoResult(players[winner], bank, true, '✦ +4 XP (1 участие + 3 победа)');
-      } else {
-        showDemoResult(players[winner], bank, false, '✦ +1 XP за участие');
-      }
+      if (winner===0) awardDemoXP(3, '✦ +3 XP · победа!');
+      showDemoResult(players[winner], bank, winner===0);
       demoPhase='result';demoSetButton('↻ Play Again');
     }
     demoAnimFrame=requestAnimationFrame(frame);
@@ -2052,8 +1969,6 @@
   tradeupSocket.on('bet:accepted', data => {
     if (demoMode) return;
     console.log('Ставка принята', data);
-    if (data.roundId) onlineParticipatedRoundId = data.roundId;
-    // +1 XP when bets close is handled on round:finished for participants
     // Не затираем статус большим текстом — только если сейчас нет активного отсчёта
     if (!activeClockStatus) {
       setStatus(`Ставка ${fmt(data.amount)} Gram принята`);
@@ -2117,22 +2032,6 @@
         if (i === winnerIdx) row.classList.add('winner');
       });
 
-      const roundKey = String(data.roundId || data.seed || Date.now());
-      const iParticipated = onlineParticipatedRoundId != null && String(onlineParticipatedRoundId) === String(data.roundId)
-        || (data.state && data.state.players || []).some(p => String(p.userId) === String(myUserId));
-      if (iParticipated) {
-        awardDemoXP(1, '✦ +1 XP', roundKey + '-join');
-        if (me) awardDemoXP(3, '✦ +3 XP', roundKey + '-win');
-      }
-      const winnerPlayer = winnerIdx >= 0 ? mapped[winnerIdx] : null;
-      if (winnerPlayer) {
-        showDemoResult(
-          winnerPlayer,
-          data.pool || 0,
-          me,
-          me ? '✦ +4 XP (1 участие + 3 победа)' : (iParticipated ? '✦ +1 XP за участие' : '')
-        );
-      }
       setStatus(me
         ? `Вы выиграли ${fmt(data.pool)} Gram!`
         : `Победил ${data.winnerName} · банк ${fmt(data.pool)} Gram`);
@@ -2140,15 +2039,13 @@
       setTimeout(() => {
         animating = false;
         round = null;
-        hideDemoResult();
-        onlineParticipatedRoundId = null;
         lockControls(false);
         updatePlayersFromServer([]);
         setStatus(t('trade.nextRound', 'Ожидание следующего раунда…'));
         document.querySelector('.single-candle')?.classList.remove('hidden');
         document.querySelector('.center-line')?.classList.remove('hidden');
         draw(0);
-      }, 4200);
+      }, 3500);
     }
 
     requestAnimationFrame(chartTick);
@@ -2215,8 +2112,6 @@
   // XP panel: presentation-only prototype; progression data will be connected later.
   // XP начисляется только за бесплатные DEMO-раунды. Оно не связано с балансом Gram.
   const XP_KEY = 'tradeup_demo_xp_v1';
-  const xpAwardedRounds = new Set();
-  let onlineParticipatedRoundId = null;
   let demoXP = 0;
   try { demoXP = Math.max(0, Number(localStorage.getItem(XP_KEY)) || 0); } catch(e) {}
   function xpLevelInfo(total) {
@@ -2236,41 +2131,20 @@
     const entry=$('xpEntryProgress');if(entry)entry.style.width=x.pct+'%';
     const entryLabel=$('xpCurrent');if(entryLabel)entryLabel.textContent=demoXP;
   }
-  function awardDemoXP(amount, message, roundKey) {
-    if (roundKey) {
-      const key = roundKey + ':' + amount + ':' + (message || '');
-      if (xpAwardedRounds.has(key)) return false;
-      xpAwardedRounds.add(key);
-    }
+  function awardDemoXP(amount, message) {
     demoXP += amount;
-    try { localStorage.setItem(XP_KEY, String(demoXP)); } catch (e) {}
+    try { localStorage.setItem(XP_KEY,String(demoXP)); } catch(e) {}
     refreshXP();
-    const toast = $('xpRoundToast');
-    if (toast) {
-      toast.textContent = message || (`✦ +${amount} XP`);
-      toast.classList.remove('show');
-      // restart animation
-      void toast.offsetWidth;
-      toast.classList.add('show');
-      clearTimeout(toast._hideTimer);
-      toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 2800);
-    }
-    return true;
+    const toast=$('xpRoundToast');
+    if(toast){toast.textContent=message;toast.classList.add('show');}
   }
-  function showDemoResult(player, bank, won, extraXpText) {
-    const card = $('roundResultCard');
-    if (!card) return;
-    if (!player) {
-      card.classList.remove('show');
-      return;
-    }
-    const name = player.name || 'Победитель';
-    $('roundResultAvatar').textContent = String(name).replace(/^@/, '').slice(0, 1).toUpperCase() || '★';
-    const kicker = $('roundResultKicker');
-    if (kicker) kicker.textContent = won ? 'ПОБЕДА' : 'РАУНД ЗАВЕРШЁН';
-    $('roundResultName').textContent = name;
-    $('roundResultBank').textContent = `Банк раунда: ${fmt(bank)} Gram`;
-    $('roundResultXp').textContent = extraXpText || (won ? '✦ +3 XP за победу' : '✦ +1 XP за участие');
+  function showDemoResult(player, bank, won) {
+    const card=$('roundResultCard');
+    if(!card)return;
+    $('roundResultAvatar').textContent=(player.name||'★').replace(/^@/,'').slice(0,1).toUpperCase()||'★';
+    $('roundResultName').textContent=player.name||'Победитель';
+    $('roundResultBank').textContent=`Банк раунда: ${fmt(bank)} Gram`;
+    $('roundResultXp').textContent=won?'✦ +3 XP за победу':'✦ Победа бота';
     card.classList.add('show');
   }
   function hideDemoResult() {
