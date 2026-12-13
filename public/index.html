@@ -496,6 +496,18 @@
     .xp-level-info{display:flex;flex-direction:column;gap:3px}.xp-level-info span{font-size:8px;letter-spacing:.16em;color:#9bc8b9;font-weight:800}.xp-level-info strong{font-size:17px}.xp-level-info small{font-size:10px;color:#b1c9c2}.xp-total{position:absolute;right:16px;top:18px;font-size:10px;color:#c5f3d9;font-weight:800}
     .xp-progress{grid-column:1/3;height:8px;margin-top:14px;background:rgba(255,255,255,.1);border-radius:9px;overflow:hidden}.xp-progress-foot{grid-column:1/3;display:flex;justify-content:space-between;font-size:9px;color:#9db7b0;margin-top:3px}.xp-progress-foot b{color:#d8eee5}
     .xp-section-title{font-size:12px;font-weight:800;margin:20px 0 9px;color:#e8f4ef}.xp-reward-row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.065)}.xp-reward-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(118,205,169,.12);color:#9ce3c2;font-size:18px}.xp-reward-row span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}.xp-reward-row b{font-size:11px}.xp-reward-row small{font-size:9px;color:#91a9a4}.xp-reward-row em{font-size:10px;color:#b8e7d0;font-style:normal;font-weight:800}.xp-reward-row.locked{opacity:.55}.xp-note{font-size:9px;line-height:1.5;color:#809b94;margin-top:14px}
+
+    /* Crisp candlesticks: a restrained halo behind a sharp, solid core. */
+    .xp-round-toast{position:absolute;left:12px;bottom:12px;z-index:8;padding:8px 11px;border-radius:12px;background:rgba(9,24,29,.94);border:1px solid rgba(89,220,165,.35);color:#a8f4d0;font-size:12px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.24);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none}
+    .xp-round-toast.show{opacity:1;transform:translateY(0)}
+    .round-result-card{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);width:min(82%,310px);padding:17px 16px 15px;border-radius:18px;text-align:center;background:linear-gradient(155deg,rgba(17,37,43,.97),rgba(12,19,32,.98));border:1px solid rgba(255,211,119,.42);box-shadow:0 12px 38px rgba(0,0,0,.45),0 0 24px rgba(245,190,88,.10);opacity:0;visibility:hidden;transition:opacity .22s,transform .22s;pointer-events:none}
+    .round-result-card.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+    .round-result-avatar{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#d9f7e7,#72c7a6);color:#123329;font-size:21px;font-weight:900;border:2px solid rgba(255,220,145,.8)}
+    .round-result-kicker{font-size:9px;letter-spacing:.18em;color:#e8c77d;font-weight:900}
+    .round-result-name{font-size:17px;font-weight:900;color:#f5f7fb;margin:5px 0}
+    .round-result-bank{font-size:12px;color:#c5d5d5}
+    .round-result-xp{display:inline-flex;align-items:center;gap:6px;margin-top:11px;padding:7px 12px;border-radius:999px;background:rgba(90,220,165,.13);border:1px solid rgba(90,220,165,.28);color:#a8f4d0;font-size:12px;font-weight:900}
+
     /* Subtle chart depth without changing round logic */
     .chart-stage{isolation:isolate;border:1px solid rgba(121,205,177,.12);box-shadow:inset 0 0 42px rgba(25,92,77,.09),0 10px 30px rgba(0,0,0,.18)}
     .chart-stage:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:linear-gradient(rgba(139,205,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(139,205,184,.045) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.85),transparent 92%)}
@@ -610,7 +622,7 @@
         <button class="xp-entry" type="button" onclick="openXpPanel()" aria-label="Открыть прогресс XP">
           <span class="xp-entry-icon">✦</span>
           <span class="xp-entry-copy"><b>Уровень 1</b><small><span id="xpCurrent">0</span> / 500 XP до следующего уровня</small></span>
-          <span class="xp-entry-track"><i style="width:0%"></i></span>
+          <span class="xp-entry-track"><i id="xpEntryProgress" style="width:0%"></i></span>
           <span class="xp-entry-arrow">›</span>
         </button>
       </div>
@@ -699,6 +711,8 @@
           <canvas id="roundCanvas"></canvas>
           <div class="single-candle" aria-label="Одна небольшая зеленая свеча"></div>
           <div id="playerList" class="player-list"></div>
+          <div id="xpRoundToast" class="xp-round-toast" aria-live="polite"></div>
+          <div id="roundResultCard" class="round-result-card" aria-live="polite"><div class="round-result-avatar" id="roundResultAvatar">★</div><div class="round-result-kicker">ROUND COMPLETE</div><div class="round-result-name" id="roundResultName">Winner</div><div class="round-result-bank" id="roundResultBank"></div><div class="round-result-xp" id="roundResultXp">✦ +3 XP</div></div>
           <div id="roundStatus" class="round-status" data-i18n-status="trade.waitingPlayers">Ожидание игроков…</div>
         </div>
 
@@ -1361,26 +1375,49 @@
     for (let i = 0; i < Math.ceil(progress); i++) {
       const c = candles[i], part = Math.min(1, progress - i);
       const now = c.open + (c.close - c.open) * part;
-      const x = 8 + step * (i + 0.5), color = now <= c.open ? '#00ed91' : '#ff4d6a';
-      cx.save();
-      cx.strokeStyle = cx.fillStyle = color;
-      cx.lineWidth = 1.35;
-      cx.shadowColor = color;
-      cx.shadowBlur = 5;
-      cx.beginPath();
-      cx.moveTo(x, (part < 1 ? Math.min(c.open, now) : c.high) * h);
-      cx.lineTo(x, (part < 1 ? Math.max(c.open, now) : c.low) * h);
-      cx.stroke();
+      const x = 8 + step * (i + 0.5);
+      const up = now <= c.open;
+      const color = up ? '#18e69a' : '#ff5570';
+      const glow = up ? 'rgba(24,230,154,.55)' : 'rgba(255,85,112,.48)';
+      const wickTop = (part < 1 ? Math.min(c.open, now) : c.high) * h;
+      const wickBottom = (part < 1 ? Math.max(c.open, now) : c.low) * h;
       const bodyTop = Math.min(c.open, now) * h;
       const bodyHeight = Math.max(3, Math.abs(now - c.open) * h);
-      cx.globalAlpha = 0.96;
-      cx.fillRect(x - step * 0.32, bodyTop, step * 0.64, bodyHeight);
-      cx.globalAlpha = 1;
+      const bodyWidth = Math.max(3, step * 0.58);
+
+      cx.save();
+      // Soft halo pass, deliberately blurred only slightly.
+      cx.strokeStyle = color;
+      cx.fillStyle = color;
+      cx.shadowColor = glow;
+      cx.shadowBlur = 3;
+      cx.lineWidth = 1.15;
+      cx.beginPath(); cx.moveTo(x, wickTop); cx.lineTo(x, wickBottom); cx.stroke();
+      cx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
+
+      // Sharp core pass keeps candle edges crisp on high-DPI phone screens.
       cx.shadowBlur = 0;
+      cx.globalAlpha = 1;
+      cx.strokeStyle = up ? '#8affcb' : '#ffb0bd';
+      cx.lineWidth = 1.1;
+      cx.beginPath(); cx.moveTo(x, wickTop); cx.lineTo(x, wickBottom); cx.stroke();
+      const grad = cx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyHeight);
+      if (up) {
+        grad.addColorStop(0, '#72ffc0'); grad.addColorStop(1, '#12c987');
+      } else {
+        grad.addColorStop(0, '#ff91a4'); grad.addColorStop(1, '#ec3e60');
+      }
+      cx.fillStyle = grad;
+      cx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
       cx.restore();
-      if (i === Math.ceil(progress) - 1) { // линия текущей цены
+
+      if (i === Math.ceil(progress) - 1) {
+        cx.save();
+        cx.strokeStyle = up ? 'rgba(114,255,192,.65)' : 'rgba(255,145,164,.65)';
+        cx.lineWidth = 1;
         cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(x, now * h); cx.lineTo(w - pad, now * h); cx.stroke(); cx.setLineDash([]);
-        cx.beginPath(); cx.arc(w - pad, now * h, 4, 0, Math.PI * 2); cx.fill();
+        cx.beginPath(); cx.arc(w - pad, now * h, 3.2, 0, Math.PI * 2); cx.fillStyle = color; cx.fill();
+        cx.restore();
       }
     }
   }
@@ -1695,6 +1732,7 @@
     startDemoRound();
   }
   function startDemoRound() {
+    hideDemoResult();
     // Hide the decorative idle candle and clear the previous chart before every round.
     document.querySelector('.single-candle')?.classList.add('hidden');
     document.querySelector('.center-line')?.classList.add('hidden');
@@ -1711,6 +1749,7 @@
   function runDemoAnimation(players,zones) {
     demoSetButton('DEMO ROUND IN PROGRESS',true);
     demoPhase='playing';
+    awardDemoXP(1, '✦ +1 XP · участие в раунде');
     // Fair weighted draw by stake share (same rule as online). Use Math.random — not the chart seed.
     const bank = players.reduce((s,p)=>s+p.bet,0);
     let ticket = Math.random() * bank;
@@ -1735,11 +1774,14 @@
       setStatus(winner===0
         ? `YOU WIN · Demo · your chance was ${userShare}%`
         : `BOT WINS · Demo · bot chance was ${botShare}%`);
+      if (winner===0) awardDemoXP(3, '✦ +3 XP · победа!');
+      showDemoResult(players[winner], bank, winner===0);
       demoPhase='result';demoSetButton('↻ Play Again');
     }
     demoAnimFrame=requestAnimationFrame(frame);
   }
   function exitDemoMode() {
+    hideDemoResult();
     if(!demoMode)return; demoClearTimers();demoMode=false;demoPhase='off';demoUserBet=demoBotBet=0;round=null;showBalance();
     document.querySelector('.app')?.classList.remove('demo-mode');$('demoBanner').classList.add('hidden');$('demoEntryBtn').classList.remove('hidden');$('onlineLabel').classList.remove('hidden');
     $('placeBet').innerHTML='<span class="icon-gram"></span> Place a Bet <b id="betAmount">0.5</b> Gram';$('betAmount').textContent=document.querySelector('.bet-option.selected')?.dataset.bet||'0.5';
@@ -2068,7 +2110,50 @@
   } catch (e) { console.debug('Telegram WebApp UI setup skipped', e); }
 
   // XP panel: presentation-only prototype; progression data will be connected later.
-  function openXpPanel() { document.getElementById('xpModal')?.classList.remove('hidden'); }
+  // XP начисляется только за бесплатные DEMO-раунды. Оно не связано с балансом Gram.
+  const XP_KEY = 'tradeup_demo_xp_v1';
+  let demoXP = 0;
+  try { demoXP = Math.max(0, Number(localStorage.getItem(XP_KEY)) || 0); } catch(e) {}
+  function xpLevelInfo(total) {
+    const thresholds = [0, 500, 1200, 2100, 3000, 4200];
+    let level = 1;
+    for (let i=1;i<thresholds.length;i++) if(total>=thresholds[i]) level=i+1;
+    const floor = thresholds[level-1] || 0, next = thresholds[level] || floor+1200;
+    return {level, current:total-floor, span:next-floor, next, pct:Math.min(100,((total-floor)/(next-floor))*100)};
+  }
+  function refreshXP() {
+    const x=xpLevelInfo(demoXP), name=x.level===1?'Новичок':x.level===2?'Участник':x.level===3?'Опытный':'Ветеран';
+    const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+    set('xpLevelOrb',x.level);set('xpLevelName',name);set('xpLevelDetail',`${x.current} из ${x.span} XP`);
+    set('xpTotalValue',`✦ ${demoXP} XP`);set('xpNextLevel',`${x.next-demoXP} XP до следующего`);
+    set('xpEntryLevel',`Уровень ${x.level}`);set('xpEntryDetail',`${x.current} / ${x.span} XP`);
+    const bar=$('xpProgressBar');if(bar)bar.style.width=x.pct+'%';
+    const entry=$('xpEntryProgress');if(entry)entry.style.width=x.pct+'%';
+    const entryLabel=$('xpCurrent');if(entryLabel)entryLabel.textContent=demoXP;
+  }
+  function awardDemoXP(amount, message) {
+    demoXP += amount;
+    try { localStorage.setItem(XP_KEY,String(demoXP)); } catch(e) {}
+    refreshXP();
+    const toast=$('xpRoundToast');
+    if(toast){toast.textContent=message;toast.classList.add('show');}
+  }
+  function showDemoResult(player, bank, won) {
+    const card=$('roundResultCard');
+    if(!card)return;
+    $('roundResultAvatar').textContent=(player.name||'★').replace(/^@/,'').slice(0,1).toUpperCase()||'★';
+    $('roundResultName').textContent=player.name||'Победитель';
+    $('roundResultBank').textContent=`Банк раунда: ${fmt(bank)} Gram`;
+    $('roundResultXp').textContent=won?'✦ +3 XP за победу':'✦ Победа бота';
+    card.classList.add('show');
+  }
+  function hideDemoResult() {
+    $('roundResultCard')?.classList.remove('show');
+    $('xpRoundToast')?.classList.remove('show');
+  }
+  refreshXP();
+
+  function openXpPanel() { refreshXP(); document.getElementById('xpModal')?.classList.remove('hidden'); }
   function closeXpPanel() { document.getElementById('xpModal')?.classList.add('hidden'); }
 
   // Native-feeling press feedback for touch and mouse.
@@ -2103,11 +2188,11 @@
         <button class="xp-close" type="button" onclick="closeXpPanel()" aria-label="Закрыть">✕</button>
       </div>
       <div class="xp-level-card">
-        <div class="xp-level-orb">1</div>
-        <div class="xp-level-info"><span>ТЕКУЩИЙ УРОВЕНЬ</span><strong>Новичок</strong><small>0 из 500 XP</small></div>
-        <div class="xp-total">✦ 0 XP</div>
-        <div class="xp-progress"><i style="width:0%"></i></div>
-        <div class="xp-progress-foot"><span>Уровень 1</span><b>500 XP до следующего</b><span>Уровень 2</span></div>
+        <div class="xp-level-orb" id="xpLevelOrb">1</div>
+        <div class="xp-level-info"><span>ТЕКУЩИЙ УРОВЕНЬ</span><strong id="xpLevelName">Новичок</strong><small id="xpLevelDetail">0 из 500 XP</small></div>
+        <div class="xp-total" id="xpTotalValue">✦ 0 XP</div>
+        <div class="xp-progress"><i id="xpProgressBar" style="width:0%"></i></div>
+        <div class="xp-progress-foot"><span>Уровень 1</span><b id="xpNextLevel">500 XP до следующего</b><span>Уровень 2</span></div>
       </div>
       <div class="xp-section-title">Следующие награды</div>
       <div class="xp-reward-row"><span class="xp-reward-icon">✧</span><span><b>Уровень 2</b><small>Новый титул профиля</small></span><em>500 XP</em></div>
