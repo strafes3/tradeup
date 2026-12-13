@@ -38,7 +38,7 @@
       radial-gradient(ellipse at 70% 66%, rgba(0,130,255,.09), transparent 25%),
       linear-gradient(135deg, rgba(12,24,40,.34), rgba(4,12,24,.16)); }
     .chart-glow { position:absolute; inset:0; background:radial-gradient(ellipse at 12% 48%, rgba(0,255,140,.07), transparent 34%); }
-    .center-line { position:absolute; top:51%; left:0; right:0; border-top:1px dashed rgba(224,235,255,.58); z-index:1; }
+    .center-line { position:absolute; top:50%; left:0; right:0; border-top:1px dashed rgba(224,235,255,.58); z-index:1; }
         .single-candle { position:absolute; left:12%; top:calc(51% - 35px); width:10px; height:26px; background:#00ed91; box-shadow:0 0 12px #00ed91, 0 0 28px rgba(0,237,145,.55); border-radius:1px; }
     .single-candle:before { content:""; position:absolute; width:2px; height:44px; left:4px; top:-9px; background:#00ed91; box-shadow:0 0 8px #00ed91; }
     .player-list {
@@ -195,7 +195,7 @@
     .player-avatar svg { width:12px; height:12px; }
     .player-name { font-size:10px; }
     .player-chance { font-size:10px; color:#a7e6c8; }
-    .player-row.winner { border-left-color:#f4d28a !important; border-radius:3px; background:rgba(103,83,39,.94); box-shadow:inset 0 0 0 1px rgba(255,221,148,.85),0 0 14px rgba(255,207,111,.32); }
+    .player-row.winner { border-left-color:#f4d28a !important; border-radius:3px; background:rgba(103,83,39,.94); box-shadow:inset 0 0 0 1px rgba(255,221,148,.55),0 0 8px rgba(255,207,111,.18); }
     .round-status { right:136px; }
     .round-status.big { right:136px; }
     /* Readable mobile typography */
@@ -609,8 +609,8 @@
         </div>
         <button class="xp-entry" type="button" onclick="openXpPanel()" aria-label="Открыть прогресс XP">
           <span class="xp-entry-icon">✦</span>
-          <span class="xp-entry-copy"><b>Уровень 1</b><small><span id="xpCurrent">120</span> / 500 XP до следующего уровня</small></span>
-          <span class="xp-entry-track"><i style="width:24%"></i></span>
+          <span class="xp-entry-copy"><b>Уровень 1</b><small><span id="xpCurrent">0</span> / 500 XP до следующего уровня</small></span>
+          <span class="xp-entry-track"><i style="width:0%"></i></span>
           <span class="xp-entry-arrow">›</span>
         </button>
       </div>
@@ -1341,14 +1341,13 @@
       const win = round && round.done && i === round.winner;
       if (round) {
         const y = z.from * h, zoneH = (z.to - z.from) * h;
-        ctx.fillStyle = `rgba(${COLORS[i]},${win ? 0.34 : 0.105})`;
+        ctx.fillStyle = `rgba(${COLORS[i]},${win ? 0.22 : 0.09})`;
         ctx.fillRect(0, y, w, zoneH);
         // Clear, continuous borders make the winning band unambiguous when motion stops.
-        ctx.strokeStyle = win ? 'rgba(255,224,155,.98)' : 'rgba(224,238,245,.48)';
-        ctx.lineWidth = win ? 2 : 1;
+        ctx.strokeStyle = win ? 'rgba(255,218,139,.82)' : 'rgba(224,238,245,.42)';
+        ctx.lineWidth = win ? 1.5 : 1;
         ctx.beginPath(); ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(w, Math.round(y) + .5); ctx.stroke();
         if (i === zones.length - 1) { ctx.beginPath(); ctx.moveTo(0, Math.round(y + zoneH) + .5); ctx.lineTo(w, Math.round(y + zoneH) + .5); ctx.stroke(); }
-        if (win) { ctx.fillStyle = 'rgba(255,224,155,.10)'; ctx.fillRect(0, y, w, zoneH); }
       }
     });
     // placeLabels больше не нужен — список игроков через flex
@@ -1363,12 +1362,22 @@
       const c = candles[i], part = Math.min(1, progress - i);
       const now = c.open + (c.close - c.open) * part;
       const x = 8 + step * (i + 0.5), color = now <= c.open ? '#00ed91' : '#ff4d6a';
-      cx.strokeStyle = cx.fillStyle = color; cx.lineWidth = 1;
+      cx.save();
+      cx.strokeStyle = cx.fillStyle = color;
+      cx.lineWidth = 1.35;
+      cx.shadowColor = color;
+      cx.shadowBlur = 5;
       cx.beginPath();
       cx.moveTo(x, (part < 1 ? Math.min(c.open, now) : c.high) * h);
       cx.lineTo(x, (part < 1 ? Math.max(c.open, now) : c.low) * h);
       cx.stroke();
-      cx.fillRect(x - step * 0.35, Math.min(c.open, now) * h, step * 0.7, Math.max(2, Math.abs(now - c.open) * h));
+      const bodyTop = Math.min(c.open, now) * h;
+      const bodyHeight = Math.max(3, Math.abs(now - c.open) * h);
+      cx.globalAlpha = 0.96;
+      cx.fillRect(x - step * 0.32, bodyTop, step * 0.64, bodyHeight);
+      cx.globalAlpha = 1;
+      cx.shadowBlur = 0;
+      cx.restore();
       if (i === Math.ceil(progress) - 1) { // линия текущей цены
         cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(x, now * h); cx.lineTo(w - pad, now * h); cx.stroke(); cx.setLineDash([]);
         cx.beginPath(); cx.arc(w - pad, now * h, 4, 0, Math.PI * 2); cx.fill();
@@ -2095,10 +2104,10 @@
       </div>
       <div class="xp-level-card">
         <div class="xp-level-orb">1</div>
-        <div class="xp-level-info"><span>ТЕКУЩИЙ УРОВЕНЬ</span><strong>Новичок</strong><small>120 из 500 XP</small></div>
-        <div class="xp-total">✦ 120 XP</div>
-        <div class="xp-progress"><i style="width:24%"></i></div>
-        <div class="xp-progress-foot"><span>Уровень 1</span><b>Ещё 380 XP</b><span>Уровень 2</span></div>
+        <div class="xp-level-info"><span>ТЕКУЩИЙ УРОВЕНЬ</span><strong>Новичок</strong><small>0 из 500 XP</small></div>
+        <div class="xp-total">✦ 0 XP</div>
+        <div class="xp-progress"><i style="width:0%"></i></div>
+        <div class="xp-progress-foot"><span>Уровень 1</span><b>500 XP до следующего</b><span>Уровень 2</span></div>
       </div>
       <div class="xp-section-title">Следующие награды</div>
       <div class="xp-reward-row"><span class="xp-reward-icon">✧</span><span><b>Уровень 2</b><small>Новый титул профиля</small></span><em>500 XP</em></div>
