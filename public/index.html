@@ -99,23 +99,60 @@
       color: #f4f7ff;
       text-shadow: 0 0 22px rgba(154,22,237,.55), 0 0 40px rgba(0,237,145,.18);
     }
-    .round-result-card.show {
-      animation: resultPop .35s cubic-bezier(.2,1.1,.3,1);
+    /* Trading terminal glass */
+    .chart-stage.trade-drama {
+      box-shadow:
+        inset 0 0 0 1px rgba(0,237,145,.18),
+        inset 0 0 48px rgba(0,80,60,.18),
+        0 0 32px rgba(0,237,145,.08),
+        0 12px 36px rgba(0,0,0,.35);
     }
-    @keyframes resultPop {
-      from { opacity: 0; transform: translate(-50%,-50%) scale(.86); }
-      to { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    .chart-stage.zone-flash::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 70% 50%, rgba(255,214,120,.28), transparent 55%);
+      animation: zoneFlashBurst .55s ease-out forwards;
+    }
+    @keyframes zoneFlashBurst {
+      0% { opacity: 0; }
+      25% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .round-result-card.show {
+      animation: resultPopShake .55s cubic-bezier(.2,1.1,.3,1);
+    }
+    @keyframes resultPopShake {
+      0% { opacity: 0; transform: translate(-50%,-50%) scale(.82); }
+      45% { opacity: 1; transform: translate(-50%,-50%) scale(1.06); }
+      62% { transform: translate(calc(-50% - 4px),-50%) scale(1.02); }
+      74% { transform: translate(calc(-50% + 3px),-50%) scale(1.01); }
+      86% { transform: translate(calc(-50% - 2px),-50%) scale(1); }
+      100% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
     }
     .round-result-card.win-glow {
-      border-color: rgba(255,211,119,.75);
-      box-shadow: 0 12px 42px rgba(0,0,0,.5), 0 0 36px rgba(255,200,80,.28), 0 0 60px rgba(0,237,145,.12);
+      border-color: rgba(255,211,119,.85);
+      box-shadow:
+        0 12px 42px rgba(0,0,0,.5),
+        0 0 36px rgba(255,200,80,.35),
+        0 0 60px rgba(0,237,145,.15);
     }
     .player-row.winner {
       animation: winnerPulse 1.2s ease-in-out infinite alternate;
     }
+    .player-row.winner-flash {
+      animation: winnerZoneFlash .7s ease-out;
+    }
     @keyframes winnerPulse {
       from { box-shadow: inset 0 0 0 1px rgba(255,221,148,.45), 0 0 6px rgba(255,207,111,.15); }
-      to { box-shadow: inset 0 0 0 1px rgba(255,221,148,.8), 0 0 16px rgba(255,207,111,.4); }
+      to { box-shadow: inset 0 0 0 1px rgba(255,221,148,.8), 0 0 16px rgba(255,207,111,.45); }
+    }
+    @keyframes winnerZoneFlash {
+      0% { filter: brightness(1); box-shadow: 0 0 0 rgba(255,214,120,0); }
+      30% { filter: brightness(1.45); box-shadow: 0 0 22px rgba(255,214,120,.75), inset 0 0 12px rgba(255,214,120,.35); }
+      100% { filter: brightness(1); }
     }
     .fair-seed {
       margin-top: 10px;
@@ -1486,24 +1523,32 @@
 
     const zones = round ? round.view : makeZones(idle);
     if (round) {
+      const flashT = round.flashUntil ? Math.max(0, (round.flashUntil - performance.now()) / 500) : 0;
       zones.forEach((z, i) => {
         const win = round.done && i === round.winner;
         const y = z.from * h;
         const zoneH = Math.max(1, (z.to - z.from) * h);
-        // Single clean fill — no stacked overlays that look uneven
         ctx.fillStyle = win
-          ? 'rgba(212, 175, 55, 0.20)'
+          ? `rgba(212, 175, 55, ${0.18 + flashT * 0.28})`
           : `rgba(${COLORS[i % COLORS.length]}, 0.10)`;
         ctx.fillRect(0, Math.round(y), w, Math.round(zoneH));
         if (win) {
-          ctx.strokeStyle = 'rgba(255, 214, 120, 0.90)';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = `rgba(255, 214, 120, ${0.75 + flashT * 0.25})`;
+          ctx.lineWidth = 1.5 + flashT * 2;
+          ctx.shadowColor = 'rgba(255,214,120,0.8)';
+          ctx.shadowBlur = 8 + flashT * 18;
           ctx.beginPath();
           ctx.moveTo(0, Math.round(y) + 0.5);
           ctx.lineTo(w, Math.round(y) + 0.5);
           ctx.moveTo(0, Math.round(y + zoneH) + 0.5);
           ctx.lineTo(w, Math.round(y + zoneH) + 0.5);
           ctx.stroke();
+          ctx.shadowBlur = 0;
+          // вертикальная «линия стопа» у правого края зоны
+          if (flashT > 0) {
+            ctx.fillStyle = `rgba(255,230,160,${flashT * 0.35})`;
+            ctx.fillRect(w - 140, Math.round(y), 8, Math.round(zoneH));
+          }
         }
       });
     }
@@ -1526,14 +1571,16 @@
 
 
 
-  // Свечи: неон как idle, но со слабым свечением
+  // Свечи: неон; последние 3–5 ярче (драма остановки)
   function paintCandles(cx, w, h, candles, progress, pad) {
     if (!candles || !candles.length) return;
     const area = Math.max(40, w - pad - 16);
     const step = area / CANDLES;
     const bodyW = Math.max(6, Math.min(11, step * 0.62));
+    const drawn = Math.ceil(progress);
+    const lastIdx = drawn - 1;
 
-    for (let i = 0; i < Math.ceil(progress); i++) {
+    for (let i = 0; i < drawn; i++) {
       const c = candles[i];
       if (!c) continue;
       const part = Math.min(1, progress - i);
@@ -1543,6 +1590,12 @@
       const core = bull ? '#00ed91' : '#ff3b5c';
       const soft = bull ? 'rgba(0,237,145,0.35)' : 'rgba(255,59,92,0.35)';
 
+      // последние 5 свечей — усиленный неон
+      const fromEnd = lastIdx - i;
+      const nearEnd = fromEnd <= 4;
+      const boost = nearEnd ? (1 + (4 - fromEnd) * 0.12) : 1;
+      const blur = nearEnd ? (5 + (4 - fromEnd) * 1.6) : 4;
+
       const wickTop = (part < 1 ? Math.min(c.open, now) : Math.min(c.high, c.open, c.close)) * h;
       const wickBot = (part < 1 ? Math.max(c.open, now) : Math.max(c.low, c.open, c.close)) * h;
       const bodyTop = Math.min(c.open, now) * h;
@@ -1550,20 +1603,19 @@
       const bx = x - bodyW / 2;
 
       cx.save();
+      cx.globalAlpha = Math.min(1, 0.72 + (nearEnd ? 0.28 : 0));
 
-      // Фитиль — лёгкий glow
       cx.strokeStyle = core;
-      cx.lineWidth = 2;
+      cx.lineWidth = nearEnd ? 2.2 : 2;
       cx.lineCap = 'round';
       cx.shadowColor = core;
-      cx.shadowBlur = 4;
+      cx.shadowBlur = blur;
       cx.beginPath();
       cx.moveTo(x, wickTop);
       cx.lineTo(x, wickBot);
       cx.stroke();
 
-      // Тело — слабое свечение
-      cx.shadowBlur = 5;
+      cx.shadowBlur = blur + 1;
       cx.fillStyle = core;
       const r = 1.5;
       const t = bodyTop, b = bodyTop + bodyH, l = bx, ri = bx + bodyW;
@@ -1579,17 +1631,27 @@
       cx.quadraticCurveTo(l, t, l + r, t);
       cx.fill();
 
-      // Чёткое ядро без blur
       cx.shadowBlur = 0;
+      cx.globalAlpha = 1;
       cx.fillStyle = core;
       cx.fillRect(bx + 1, bodyTop + 1, Math.max(1, bodyW - 2), Math.max(1, bodyH - 2));
 
+      // финальная свеча — точка-«стоп»
+      if (i === lastIdx && part >= 0.98) {
+        cx.shadowColor = core;
+        cx.shadowBlur = 12;
+        cx.fillStyle = '#fff';
+        cx.beginPath();
+        cx.arc(x, now * h, 2.2 * boost, 0, Math.PI * 2);
+        cx.fill();
+      }
+
       cx.restore();
 
-      if (i === Math.ceil(progress) - 1) {
+      if (i === lastIdx) {
         cx.save();
         cx.strokeStyle = soft;
-        cx.lineWidth = 1;
+        cx.lineWidth = nearEnd ? 1.4 : 1;
         cx.setLineDash([3, 4]);
         cx.beginPath();
         cx.moveTo(x, now * h);
@@ -1598,9 +1660,9 @@
         cx.setLineDash([]);
         cx.fillStyle = core;
         cx.shadowColor = core;
-        cx.shadowBlur = 3;
+        cx.shadowBlur = nearEnd ? 8 : 3;
         cx.beginPath();
-        cx.arc(w - pad, now * h, 2.5, 0, Math.PI * 2);
+        cx.arc(w - pad, now * h, nearEnd ? 3.2 : 2.5, 0, Math.PI * 2);
         cx.fill();
         cx.restore();
       }
@@ -2310,6 +2372,7 @@
 
     document.querySelector('.single-candle')?.classList.add('hidden');
     document.querySelector('.center-line')?.classList.add('hidden');
+    document.querySelector('.chart-stage')?.classList.add('trade-drama');
 
     const candles = makeCandles(winZone);
     round = {
@@ -2338,13 +2401,28 @@
       }
 
       round.done = true;
+      round.flashUntil = performance.now() + 520;
       draw(CANDLES);
       sfxStop();
       haptic('heavy');
 
+      const stage = document.querySelector('.chart-stage');
+      stage?.classList.add('trade-drama', 'zone-flash');
+      setTimeout(() => stage?.classList.remove('zone-flash'), 600);
+
       document.querySelectorAll('.player-row').forEach((row, i) => {
-        if (i === winnerIdx) row.classList.add('winner');
+        if (i === winnerIdx) {
+          row.classList.add('winner', 'winner-flash');
+          setTimeout(() => row.classList.remove('winner-flash'), 750);
+        }
       });
+      // короткая дорисовка flash-зоны
+      const flashStart = performance.now();
+      (function flashTick() {
+        if (!round || !round.done) return;
+        draw(CANDLES);
+        if (performance.now() - flashStart < 520) requestAnimationFrame(flashTick);
+      })();
 
       const roundKey = String(data.roundId || data.seed || Date.now());
       const iParticipated = onlineParticipatedRoundId != null && String(onlineParticipatedRoundId) === String(data.roundId)
@@ -2385,6 +2463,7 @@
         hideDemoResult();
         onlineParticipatedRoundId = null;
         lockControls(false);
+        document.querySelector('.chart-stage')?.classList.remove('trade-drama', 'zone-flash');
         updatePlayersFromServer([]);
         document.querySelector('.single-candle')?.classList.remove('hidden');
         document.querySelector('.center-line')?.classList.remove('hidden');
