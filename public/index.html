@@ -501,8 +501,9 @@
     .xp-round-toast{position:absolute;left:12px;bottom:12px;z-index:8;padding:8px 11px;border-radius:12px;background:rgba(9,24,29,.94);border:1px solid rgba(89,220,165,.35);color:#a8f4d0;font-size:12px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.24);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none}
     .xp-round-toast.show{opacity:1;transform:translateY(0)}
     .round-result-card{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);width:min(82%,310px);padding:17px 16px 15px;border-radius:18px;text-align:center;background:linear-gradient(155deg,rgba(17,37,43,.97),rgba(12,19,32,.98));border:1px solid rgba(255,211,119,.42);box-shadow:0 12px 38px rgba(0,0,0,.45),0 0 24px rgba(245,190,88,.10);opacity:0;visibility:hidden;transition:opacity .22s,transform .22s;pointer-events:none}
-    .round-result-card.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
-    .round-result-continue{margin-top:12px;width:100%;height:42px;border:0;border-radius:12px;font-weight:700;font-size:13px;color:#06140f;background:linear-gradient(135deg,#9ef3d8,#5eead4);box-shadow:0 8px 20px rgba(94,234,212,.2)}
+    .round-result-card.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+    .round-result-continue{margin-top:12px;width:100%;height:42px;border:0;border-radius:12px;font-weight:700;font-size:13px;color:#06140f;background:linear-gradient(135deg,#9ef3d8,#5eead4);box-shadow:0 8px 20px rgba(94,234,212,.2);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+    .round-result-continue:active{transform:scale(0.98);opacity:0.92}
     .round-result-kicker{font-size:10px;letter-spacing:.14em;color:rgba(255,211,119,.75);margin-bottom:6px}
     .round-result-name{font-size:18px;font-weight:800;color:#f4f7f5;margin:4px 0}
     .round-result-bank{font-size:12px;color:rgba(220,235,230,.65);margin-top:4px}
@@ -1409,12 +1410,13 @@
 
 
 
-  // Свечи: используется и в основной игре, и в бесплатном прокруте (pad = ширина правой колонки)
+  // Свечи в стиле idle single-candle: неоновое тело + свечение (зелёные / красные)
   function paintCandles(cx, w, h, candles, progress, pad) {
     if (!candles || !candles.length) return;
     const area = Math.max(40, w - pad - 16);
     const step = area / CANDLES;
-    const bodyW = Math.max(2.5, Math.min(7, step * 0.52));
+    // Как у .single-candle: узкое яркое тело
+    const bodyW = Math.max(6, Math.min(11, step * 0.62));
 
     for (let i = 0; i < Math.ceil(progress); i++) {
       const c = candles[i];
@@ -1422,67 +1424,64 @@
       const part = Math.min(1, progress - i);
       const now = c.open + (c.close - c.open) * part;
       const x = 8 + step * (i + 0.5);
-      // In this chart y grows downward: smaller value = higher on screen
-      const bull = now <= c.open; // price moved "up" toward top
-      const bodyColor = bull ? '#12D18A' : '#F0435A';
-      const tipColor  = bull ? '#6AF3B8' : '#FF8A9A';
-      const glowColor = bull ? 'rgba(18,209,138,0.28)' : 'rgba(240,67,90,0.26)';
+      const bull = now <= c.open; // меньше y = выше на экране
+      const core = bull ? '#00ed91' : '#ff3b5c';
+      const soft = bull ? 'rgba(0,237,145,0.55)' : 'rgba(255,59,92,0.55)';
+      const outer = bull ? 'rgba(0,237,145,0.22)' : 'rgba(255,59,92,0.22)';
 
-      const top = (part < 1 ? Math.min(c.open, now) : Math.min(c.high, c.open, c.close)) * h;
-      const bot = (part < 1 ? Math.max(c.open, now) : Math.max(c.low, c.open, c.close)) * h;
+      const wickTop = (part < 1 ? Math.min(c.open, now) : Math.min(c.high, c.open, c.close)) * h;
+      const wickBot = (part < 1 ? Math.max(c.open, now) : Math.max(c.low, c.open, c.close)) * h;
       const bodyTop = Math.min(c.open, now) * h;
-      const bodyH = Math.max(2, Math.abs(now - c.open) * h);
+      const bodyH = Math.max(3, Math.abs(now - c.open) * h);
+      const bx = x - bodyW / 2;
 
-      // --- Pass 1: soft glow underlay (no blur on sharp edges) ---
       cx.save();
-      cx.globalAlpha = 0.55;
-      cx.fillStyle = glowColor;
-      cx.fillRect(x - bodyW * 0.85, bodyTop - 1, bodyW * 1.7, bodyH + 2);
-      cx.strokeStyle = glowColor;
-      cx.lineWidth = 2.4;
+
+      // Внешнее свечение (как box-shadow 0 0 28px)
+      cx.shadowColor = core;
+      cx.shadowBlur = 18;
+      cx.fillStyle = soft;
+      cx.fillRect(bx - 1, bodyTop - 1, bodyW + 2, bodyH + 2);
+
+      // Фитиль с glow
+      cx.strokeStyle = core;
+      cx.lineWidth = 2;
       cx.lineCap = 'round';
+      cx.shadowBlur = 10;
       cx.beginPath();
-      cx.moveTo(x, top);
-      cx.lineTo(x, bot);
+      cx.moveTo(x, wickTop);
+      cx.lineTo(x, wickBot);
       cx.stroke();
-      cx.restore();
 
-      // --- Pass 2: sharp wick ---
-      cx.save();
-      cx.strokeStyle = tipColor;
-      cx.lineWidth = 1.15;
-      cx.lineCap = 'butt';
+      // Яркое тело (solid neon)
+      cx.shadowBlur = 14;
+      cx.fillStyle = core;
       cx.beginPath();
-      cx.moveTo(x, top);
-      cx.lineTo(x, bot);
-      cx.stroke();
+      // лёгкое скругление как border-radius:1px
+      const r = 1.5;
+      const t = bodyTop, b = bodyTop + bodyH, l = bx, ri = bx + bodyW;
+      cx.moveTo(l + r, t);
+      cx.lineTo(ri - r, t);
+      cx.quadraticCurveTo(ri, t, ri, t + r);
+      cx.lineTo(ri, b - r);
+      cx.quadraticCurveTo(ri, b, ri - r, b);
+      cx.lineTo(l + r, b);
+      cx.quadraticCurveTo(l, b, l, b - r);
+      cx.lineTo(l, t + r);
+      cx.quadraticCurveTo(l, t, l + r, t);
+      cx.fill();
+
+      // Второй проход без blur — чёткое ядро
+      cx.shadowBlur = 0;
+      cx.fillStyle = core;
+      cx.fillRect(bx + 1, bodyTop + 1, Math.max(1, bodyW - 2), Math.max(1, bodyH - 2));
+
       cx.restore();
 
-      // --- Pass 3: sharp body ---
-      cx.save();
-      const grad = cx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyH);
-      if (bull) {
-        grad.addColorStop(0, '#5EF0B0');
-        grad.addColorStop(0.45, '#12D18A');
-        grad.addColorStop(1, '#0BA86C');
-      } else {
-        grad.addColorStop(0, '#FF7A8C');
-        grad.addColorStop(0.45, '#F0435A');
-        grad.addColorStop(1, '#C91F3A');
-      }
-      cx.fillStyle = grad;
-      const bx = Math.round(x - bodyW / 2);
-      cx.fillRect(bx, Math.round(bodyTop), Math.round(bodyW), Math.round(bodyH));
-      // crisp 1px edge
-      cx.strokeStyle = bull ? 'rgba(180,255,220,0.35)' : 'rgba(255,180,190,0.30)';
-      cx.lineWidth = 1;
-      cx.strokeRect(bx + 0.5, Math.round(bodyTop) + 0.5, Math.round(bodyW) - 1, Math.max(1, Math.round(bodyH) - 1));
-      cx.restore();
-
-      // live price guide on the active candle
+      // Направляющая на активной свече
       if (i === Math.ceil(progress) - 1) {
         cx.save();
-        cx.strokeStyle = bull ? 'rgba(18,209,138,0.45)' : 'rgba(240,67,90,0.45)';
+        cx.strokeStyle = soft;
         cx.lineWidth = 1;
         cx.setLineDash([3, 4]);
         cx.beginPath();
@@ -1490,9 +1489,11 @@
         cx.lineTo(w - pad, now * h);
         cx.stroke();
         cx.setLineDash([]);
-        cx.fillStyle = bodyColor;
+        cx.fillStyle = core;
+        cx.shadowColor = core;
+        cx.shadowBlur = 8;
         cx.beginPath();
-        cx.arc(w - pad, now * h, 2.6, 0, Math.PI * 2);
+        cx.arc(w - pad, now * h, 3, 0, Math.PI * 2);
         cx.fill();
         cx.restore();
       }
@@ -2277,6 +2278,13 @@
     $('roundResultCard')?.classList.remove('show');
     $('xpRoundToast')?.classList.remove('show');
   }
+  // Глобально для onclick + надёжный listener (кнопка «Далее»)
+  window.hideDemoResult = hideDemoResult;
+  document.getElementById('roundResultContinue')?.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    hideDemoResult();
+  });
   refreshXP();
 
   function openXpPanel() { refreshXP(); document.getElementById('xpModal')?.classList.remove('hidden'); }
