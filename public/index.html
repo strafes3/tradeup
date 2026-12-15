@@ -47,10 +47,18 @@
       gap: 10px;
       padding: 0 10px;
       white-space: nowrap;
+      width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .recent-wins-track::-webkit-scrollbar { display: none; }
+    .recent-wins-track.scrolling {
+      width: max-content;
+      overflow: visible;
       animation: recentMarquee 28s linear infinite;
       will-change: transform;
     }
-    .recent-wins-track:hover { animation-play-state: paused; }
+    .recent-wins-track.scrolling:hover { animation-play-state: paused; }
     .recent-wins-empty {
       width: 100%;
       text-align: center;
@@ -1600,16 +1608,28 @@
   }
 
 
+  let statusClearTimer = null;
   function setStatus(text, big, i18nKey) {
     const el = $('roundStatus');
+    if (!el) return;
+    if (statusClearTimer) { clearTimeout(statusClearTimer); statusClearTimer = null; }
     el.textContent = text;
+    el.classList.remove('countdown-big');
     el.classList.toggle('big', !!big);
-    el.classList.toggle('countdown-big', !!big && /:\s*\d+s?$|\d+s$/.test(String(text)));
     el.dataset.i18nStatus = i18nKey || '';
+  }
+  function setStatusTemp(text, ms) {
+    setStatus(text, false);
+    statusClearTimer = setTimeout(() => {
+      statusClearTimer = null;
+      if (!activeClockStatus && !animating) {
+        setStatus(t('trade.waitingPlayers', 'Ожидание игроков…'), false, 'trade.waitingPlayers');
+      }
+    }, ms || 3000);
   }
   function lockControls(on) { document.querySelectorAll('.bet-option, #placeBet').forEach(b => b.disabled = on); }
 
-  // --- Звук + haptic ---
+  // --- Звук + haptic (без тика countdown) ---
   let audioCtx = null;
   function ensureAudio() {
     if (!audioCtx) {
@@ -1633,12 +1653,11 @@
     o.start(now);
     o.stop(now + (dur || 0.08));
   }
-  function sfxTick() { beep(880, 0.05, 'square', 0.03); }
-  function sfxStop() { beep(220, 0.12, 'triangle', 0.06); setTimeout(() => beep(330, 0.1, 'sine', 0.05), 60); }
+  function sfxStop() { beep(220, 0.12, 'triangle', 0.05); setTimeout(() => beep(330, 0.1, 'sine', 0.04), 60); }
   function sfxWin() {
-    beep(523, 0.1, 'sine', 0.05);
-    setTimeout(() => beep(659, 0.1, 'sine', 0.05), 90);
-    setTimeout(() => beep(784, 0.16, 'sine', 0.06), 180);
+    beep(523, 0.1, 'sine', 0.045);
+    setTimeout(() => beep(659, 0.1, 'sine', 0.045), 90);
+    setTimeout(() => beep(784, 0.16, 'sine', 0.05), 180);
   }
   function haptic(type) {
     try {
@@ -1652,7 +1671,7 @@
     } catch (_) {}
   }
 
-  // --- Live recent wins ---
+  // --- Live recent wins: одна запись на раунд, без бесконечного дубля ---
   let recentWinsList = [];
   let lastFairSeed = null;
   function timeAgo(ts) {
@@ -1663,7 +1682,7 @@
     return Math.floor(s / 3600) + 'ч';
   }
   function renderRecentWins(list) {
-    recentWinsList = Array.isArray(list) ? list.slice(0, 20) : recentWinsList;
+    if (Array.isArray(list)) recentWinsList = list.slice(0, 20);
     const empty = $('recentWinsEmpty');
     const track = $('recentWinsTrack');
     if (!track) return;
@@ -1671,6 +1690,7 @@
       if (empty) empty.hidden = false;
       track.hidden = true;
       track.innerHTML = '';
+      track.classList.remove('scrolling');
       return;
     }
     if (empty) empty.hidden = true;
@@ -1685,23 +1705,22 @@
         : `<span class="rw-avatar fallback">${name.replace(/^@/, '').slice(0, 1).toUpperCase()}</span>`;
       return `<span class="rw-item">${av}<span class="rw-name">${name}</span><span class="rw-amt">+${amt}</span><span class="rw-when">${when}</span></span>`;
     }).join('');
-    // дублируем для бесшовной бегущей строки
-    track.innerHTML = items + items;
-  }
-  function pushLocalWin(entry) {
-    recentWinsList.unshift(entry);
-    if (recentWinsList.length > 20) recentWinsList.length = 20;
-    renderRecentWins(recentWinsList);
+    // бегущая строка только если записей много; иначе просто ряд без дублей
+    if (recentWinsList.length >= 4) {
+      track.classList.add('scrolling');
+      track.innerHTML = items + items;
+    } else {
+      track.classList.remove('scrolling');
+      track.innerHTML = items;
+    }
   }
   function setFairSeed(seed) {
     lastFairSeed = seed || null;
     const el = $('fairSeedValue');
     if (el) el.textContent = lastFairSeed != null ? String(lastFairSeed) : '—';
   }
-  // разблокировка аудио после первого тапа
   document.addEventListener('pointerdown', () => ensureAudio(), { once: true, passive: true });
-  // обновляем «только что / Ns» в ленте
-  setInterval(() => { if (recentWinsList.length) renderRecentWins(recentWinsList); }, 15000);
+  setInterval(() => { if (recentWinsList.length) renderRecentWins(); }, 15000);
 
   // ===== СЕРВЕРНАЯ СТАВКА (локальная логика раунда отключена) =====
   function placeBet() {
@@ -2182,6 +2201,7 @@
 
     if (list.length === 0) {
       renderPlayers(idle, makeZones(idle));
+      document.querySelector('.single-candle')?.classList.remove('hidden');
       draw(0);
       return;
     }
@@ -2193,25 +2213,21 @@
     }));
     const zones = makeZones(mapped);
     renderPlayers(mapped, zones);
+    document.querySelector('.single-candle')?.classList.remove('hidden');
     draw(0);
   }
 
-  let _lastTickSec = null;
   function showServerClock(status, seconds, roundId) {
     if (animating) return;
     if (roundId) activeClockRoundId = roundId;
     activeClockStatus = status;
 
     const left = Math.max(0, Number(seconds) || 0);
-    if (status === 'betting' && left > 0 && left <= 10 && left !== _lastTickSec) {
-      _lastTickSec = left;
-      sfxTick();
-      haptic(left <= 3 ? 'medium' : 'light');
-    }
+    // Обычный мелкий статус сверху — без огромной плашки и без тик-звука
     if (status === 'waiting') {
-      setStatus(`${t('trade.waitingSecond', 'Ожидаем второго игрока…')} ${left}s`, left <= 5);
+      setStatus(`${t('trade.waitingSecond', 'Ожидаем второго игрока…')} ${left}s`);
     } else if (status === 'betting') {
-      setStatus(`${t('trade.acceptingBets', 'Приём ставок')}: ${left}s`, true);
+      setStatus(`${t('trade.acceptingBets', 'Приём ставок')}: ${left}s`);
     }
   }
 
@@ -2333,12 +2349,7 @@
       }
       const winnerPlayer = winnerIdx >= 0 ? mapped[winnerIdx] : null;
       if (winnerPlayer) {
-        pushLocalWin({
-          name: data.winnerName || winnerPlayer.name,
-          photo: winnerPlayer.photo || '',
-          pool: data.pool || 0,
-          at: Date.now()
-        });
+        // лента приходит с сервера (recent:wins) — один раз на раунд
         setTimeout(() => { sfxWin(); haptic(me ? 'success' : 'medium'); }, 120);
         showDemoResult(
           winnerPlayer,
@@ -2347,22 +2358,28 @@
           me ? '✦ +4 XP (1 участие + 3 победа)' : (iParticipated ? '✦ +1 XP за участие' : '')
         );
       }
-      setStatus(me
-        ? `Вы выиграли ${fmt(data.pool)} Gram!`
-        : `Победил ${data.winnerName} · банк ${fmt(data.pool)} Gram`);
+      // статус победы максимум ~3с, потом «Ожидание игроков»
+      setStatusTemp(
+        me ? `Вы выиграли ${fmt(data.pool)} Gram!` : `Победил ${data.winnerName} · банк ${fmt(data.pool)} Gram`,
+        3000
+      );
 
       setTimeout(() => {
         animating = false;
+        activeClockStatus = null;
         round = null;
         hideDemoResult();
         onlineParticipatedRoundId = null;
         lockControls(false);
         updatePlayersFromServer([]);
-        setStatus(t('trade.nextRound', 'Ожидание следующего раунда…'));
         document.querySelector('.single-candle')?.classList.remove('hidden');
         document.querySelector('.center-line')?.classList.remove('hidden');
         draw(0);
-      }, 4200);
+        // если temp-статус уже сменился — ок; иначе вернём ожидание
+        if (!statusClearTimer) {
+          setStatus(t('trade.waitingPlayers', 'Ожидание игроков…'), false, 'trade.waitingPlayers');
+        }
+      }, 3500);
     }
 
     requestAnimationFrame(chartTick);

@@ -25,6 +25,7 @@ const recentWins = []; // { name, photo, pool, at }
 let round = freshRound();
 
 function pushRecentWin(entry) {
+  if (entry.roundId && recentWins.some(w => w.roundId === entry.roundId)) return;
   recentWins.unshift(entry);
   if (recentWins.length > 20) recentWins.length = 20;
   io.emit('recent:wins', { items: recentWins });
@@ -145,6 +146,7 @@ function finishRound() {
   // seed нужен, чтобы все клиенты рисовали одинаковые свечи
   const seed = crypto.randomInt(1, 2147483647);
   pushRecentWin({
+    roundId: round.id,
     name: winner.name,
     photo: winner.photo || users.get(winner.userId)?.photo || '',
     pool: totalPool,
