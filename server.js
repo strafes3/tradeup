@@ -21,7 +21,17 @@ const balances = new Map();
 const socketsByUser = new Map();
 const users = new Map();
 const referrals = new Map();
+const recentWins = []; // { name, photo, pool, at }
 let round = freshRound();
+
+function pushRecentWin(entry) {
+  recentWins.unshift(entry);
+  if (recentWins.length > 20) recentWins.length = 20;
+  io.emit('recent:wins', { items: recentWins });
+}
+function emitRecentWins(socket) {
+  (socket || io).emit('recent:wins', { items: recentWins });
+}
 // После каждого перезапуска доступ автоматически закрыт для всех, кроме владельца.
 let accessMode = 'private';
 const adminTelegramId = String(process.env.ADMIN_TELEGRAM_ID || '').trim();
@@ -134,6 +144,12 @@ function finishRound() {
 
   // seed нужен, чтобы все клиенты рисовали одинаковые свечи
   const seed = crypto.randomInt(1, 2147483647);
+  pushRecentWin({
+    name: winner.name,
+    photo: winner.photo || users.get(winner.userId)?.photo || '',
+    pool: totalPool,
+    at: Date.now()
+  });
   io.emit('round:finished', {
     roundId: round.id,
     winnerId: winner.userId,
@@ -265,6 +281,7 @@ io.on('connection', socket => {
   });
   emitWallet(userId);
   socket.emit('round:state', publicRound());
+  emitRecentWins(socket);
   socket.emit('referrals:state', { users: [...(referrals.get(userId)?.values() || [])] });
   emitOnline();
   socket.on('referrals:get', () => {

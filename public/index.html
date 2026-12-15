@@ -31,7 +31,102 @@
     .profile-header { flex-shrink:0; height:42px; display:flex; align-items:center; justify-content:space-between; padding:2px 14px 0; }
     .header-action { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; color:#75cfff; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.08); font-size:18px; }
     .settings-action { margin-left:auto; }
-    .recent-wins { height:36px; border-radius:24px; border:1px solid rgba(148,163,184,.10); background:rgba(255,255,255,.025); display:flex; align-items:center; justify-content:center; }
+    .recent-wins {
+      height: 40px;
+      border-radius: 16px;
+      border: 1px solid rgba(148,163,184,.12);
+      background: rgba(8,16,28,.55);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .recent-wins-track {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px;
+      white-space: nowrap;
+      animation: recentMarquee 28s linear infinite;
+      will-change: transform;
+    }
+    .recent-wins-track:hover { animation-play-state: paused; }
+    .recent-wins-empty {
+      width: 100%;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,.22);
+    }
+    .rw-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      background: rgba(20,32,48,.9);
+      border: 1px solid rgba(148,163,184,.14);
+      flex-shrink: 0;
+    }
+    .rw-avatar {
+      width: 24px; height: 24px; border-radius: 50%;
+      object-fit: cover; background: #1b2b3c;
+      border: 1px solid rgba(0,237,145,.35);
+    }
+    .rw-avatar.fallback {
+      display: grid; place-items: center;
+      font-size: 10px; font-weight: 800; color: #9ef3d8;
+    }
+    .rw-name { font-size: 11px; color: rgba(240,245,255,.88); max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+    .rw-amt { font-size: 11px; font-weight: 800; color: #7ee7bb; }
+    .rw-when { font-size: 10px; color: rgba(255,255,255,.35); }
+    @keyframes recentMarquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .round-status.countdown-big {
+      top: 18%;
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f4f7ff;
+      text-shadow: 0 0 22px rgba(154,22,237,.55), 0 0 40px rgba(0,237,145,.18);
+    }
+    .round-result-card.show {
+      animation: resultPop .35s cubic-bezier(.2,1.1,.3,1);
+    }
+    @keyframes resultPop {
+      from { opacity: 0; transform: translate(-50%,-50%) scale(.86); }
+      to { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    }
+    .round-result-card.win-glow {
+      border-color: rgba(255,211,119,.75);
+      box-shadow: 0 12px 42px rgba(0,0,0,.5), 0 0 36px rgba(255,200,80,.28), 0 0 60px rgba(0,237,145,.12);
+    }
+    .player-row.winner {
+      animation: winnerPulse 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes winnerPulse {
+      from { box-shadow: inset 0 0 0 1px rgba(255,221,148,.45), 0 0 6px rgba(255,207,111,.15); }
+      to { box-shadow: inset 0 0 0 1px rgba(255,221,148,.8), 0 0 16px rgba(255,207,111,.4); }
+    }
+    .fair-seed {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0,0,0,.28);
+      border: 1px solid rgba(148,163,184,.14);
+      font-size: 12px;
+      color: rgba(255,255,255,.7);
+      word-break: break-all;
+    }
+    .fair-seed b { color: #9ef3d8; font-weight: 700; }
+    .fair-seed code {
+      display: block;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #c8d4ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
     .traders-status { min-height:22px; margin-top:8px !important; }
     .chart-stage { flex:1 1 auto; height:auto; min-height:300px; border-radius:18px; overflow:hidden; background:
       radial-gradient(ellipse at 17% 30%, rgba(0,255,145,.13), transparent 22%),
@@ -703,8 +798,9 @@
             </div>
           </div>
           <div class="text-sm text-white/65 mb-1" data-i18n="trade.recentWins">Недавние выигрыши</div>
-          <div class="recent-wins" aria-label="recent wins">
-            <span id="recentWins" class="text-xs text-white/20" data-i18n="trade.recentWinsEmpty">Пока нет недавних выигрышей</span>
+          <div class="recent-wins" aria-label="recent wins" id="recentWinsBox">
+            <span id="recentWinsEmpty" class="recent-wins-empty" data-i18n="trade.recentWinsEmpty">Пока нет недавних выигрышей</span>
+            <div id="recentWinsTrack" class="recent-wins-track" hidden></div>
           </div>
           <div class="traders-status flex items-center justify-between mt-2">
             <span class="text-sm text-white/75" id="onlineLabel"><span data-i18n="trade.online">Онлайн</span> <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mx-1"></span><b id="onlineCount" class="text-white">0</b></span>
@@ -790,6 +886,13 @@
         <tr><td data-i18n="info.exB">Игрок Б — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
         <tr><td data-i18n="info.exC">Игрок В — 2 Gram</td><td>5 Gram</td><td>40%</td></tr>
       </table>
+
+      <div class="info-h">Честная игра (Fair Play)</div>
+      <p class="info-p">Шанс = <b>ваша ставка ÷ общий банк</b>. Победитель выбирается на сервере криптостойким генератором (weighted random). График — только визуал: все клиенты получают один seed и рисуют одинаковые свечи.</p>
+      <div class="fair-seed" id="fairSeedBox">
+        Последний seed раунда: <b id="fairSeedValue">—</b>
+        <code id="fairSeedHint">После завершения раунда здесь появится seed. Его можно сохранить для проверки синхронности анимации.</code>
+      </div>
 
       <div class="info-h" data-i18n="info.h3">Выигрыш</div>
       <p class="info-p" data-i18n="info.p3">Победитель забирает весь банк раунда. Минимальная ставка — 0.1 Gram.</p>
@@ -1501,9 +1604,104 @@
     const el = $('roundStatus');
     el.textContent = text;
     el.classList.toggle('big', !!big);
+    el.classList.toggle('countdown-big', !!big && /:\s*\d+s?$|\d+s$/.test(String(text)));
     el.dataset.i18nStatus = i18nKey || '';
   }
   function lockControls(on) { document.querySelectorAll('.bet-option, #placeBet').forEach(b => b.disabled = on); }
+
+  // --- Звук + haptic ---
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function beep(freq, dur, type, gain) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = gain || 0.04;
+    o.connect(g); g.connect(ctx.destination);
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(gain || 0.04, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.08));
+    o.start(now);
+    o.stop(now + (dur || 0.08));
+  }
+  function sfxTick() { beep(880, 0.05, 'square', 0.03); }
+  function sfxStop() { beep(220, 0.12, 'triangle', 0.06); setTimeout(() => beep(330, 0.1, 'sine', 0.05), 60); }
+  function sfxWin() {
+    beep(523, 0.1, 'sine', 0.05);
+    setTimeout(() => beep(659, 0.1, 'sine', 0.05), 90);
+    setTimeout(() => beep(784, 0.16, 'sine', 0.06), 180);
+  }
+  function haptic(type) {
+    try {
+      const h = window.Telegram?.WebApp?.HapticFeedback;
+      if (!h) return;
+      if (type === 'light') h.impactOccurred('light');
+      else if (type === 'medium') h.impactOccurred('medium');
+      else if (type === 'heavy') h.impactOccurred('heavy');
+      else if (type === 'success') h.notificationOccurred('success');
+      else if (type === 'error') h.notificationOccurred('error');
+    } catch (_) {}
+  }
+
+  // --- Live recent wins ---
+  let recentWinsList = [];
+  let lastFairSeed = null;
+  function timeAgo(ts) {
+    const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (s < 15) return 'только что';
+    if (s < 60) return s + 'с';
+    if (s < 3600) return Math.floor(s / 60) + 'м';
+    return Math.floor(s / 3600) + 'ч';
+  }
+  function renderRecentWins(list) {
+    recentWinsList = Array.isArray(list) ? list.slice(0, 20) : recentWinsList;
+    const empty = $('recentWinsEmpty');
+    const track = $('recentWinsTrack');
+    if (!track) return;
+    if (!recentWinsList.length) {
+      if (empty) empty.hidden = false;
+      track.hidden = true;
+      track.innerHTML = '';
+      return;
+    }
+    if (empty) empty.hidden = true;
+    track.hidden = false;
+    const items = recentWinsList.map(w => {
+      const name = String(w.name || w.winnerName || 'Player');
+      const photo = w.photo || '';
+      const amt = fmt(w.pool || w.amount || 0);
+      const when = timeAgo(w.at || Date.now());
+      const av = photo
+        ? `<img class="rw-avatar" src="${String(photo).replace(/"/g, '')}" alt="" referrerpolicy="no-referrer" />`
+        : `<span class="rw-avatar fallback">${name.replace(/^@/, '').slice(0, 1).toUpperCase()}</span>`;
+      return `<span class="rw-item">${av}<span class="rw-name">${name}</span><span class="rw-amt">+${amt}</span><span class="rw-when">${when}</span></span>`;
+    }).join('');
+    // дублируем для бесшовной бегущей строки
+    track.innerHTML = items + items;
+  }
+  function pushLocalWin(entry) {
+    recentWinsList.unshift(entry);
+    if (recentWinsList.length > 20) recentWinsList.length = 20;
+    renderRecentWins(recentWinsList);
+  }
+  function setFairSeed(seed) {
+    lastFairSeed = seed || null;
+    const el = $('fairSeedValue');
+    if (el) el.textContent = lastFairSeed != null ? String(lastFairSeed) : '—';
+  }
+  // разблокировка аудио после первого тапа
+  document.addEventListener('pointerdown', () => ensureAudio(), { once: true, passive: true });
+  // обновляем «только что / Ns» в ленте
+  setInterval(() => { if (recentWinsList.length) renderRecentWins(recentWinsList); }, 15000);
 
   // ===== СЕРВЕРНАЯ СТАВКА (локальная логика раунда отключена) =====
   function placeBet() {
@@ -1929,6 +2127,9 @@
     const el = document.getElementById('onlineCount');
     if (el) el.textContent = String(data.count ?? 0);
   });
+  tradeupSocket.on('recent:wins', data => {
+    renderRecentWins(data?.items || []);
+  });
   tradeupSocket.on('referrals:state', data => {
     const list = document.getElementById('referralUsers');
     if (!list) return;
@@ -1995,18 +2196,22 @@
     draw(0);
   }
 
+  let _lastTickSec = null;
   function showServerClock(status, seconds, roundId) {
     if (animating) return;
     if (roundId) activeClockRoundId = roundId;
     activeClockStatus = status;
 
     const left = Math.max(0, Number(seconds) || 0);
+    if (status === 'betting' && left > 0 && left <= 10 && left !== _lastTickSec) {
+      _lastTickSec = left;
+      sfxTick();
+      haptic(left <= 3 ? 'medium' : 'light');
+    }
     if (status === 'waiting') {
-      setStatus(`${t('trade.waitingSecond', 'Ожидаем второго игрока…')} ${left}s`);
+      setStatus(`${t('trade.waitingSecond', 'Ожидаем второго игрока…')} ${left}s`, left <= 5);
     } else if (status === 'betting') {
-      // Не показываем «завершён» на нуле: сервер сам закроет приём ставок
-      // и пришлёт событие завершения раунда.
-      setStatus(`${t('trade.acceptingBets', 'Приём ставок')}: ${left}s`);
+      setStatus(`${t('trade.acceptingBets', 'Приём ставок')}: ${left}s`, true);
     }
   }
 
@@ -2071,6 +2276,7 @@
 
     // Одинаковый seed → одинаковые свечи у всех
     setSeed(data.seed || 1);
+    setFairSeed(data.seed);
 
     const mapped = players.map(p => ({ name: p.name || p.userId, bet: p.total || 0, photo: p.photo || p.photo_url || '' }));
     const zones = makeZones(mapped);
@@ -2111,6 +2317,8 @@
 
       round.done = true;
       draw(CANDLES);
+      sfxStop();
+      haptic('heavy');
 
       document.querySelectorAll('.player-row').forEach((row, i) => {
         if (i === winnerIdx) row.classList.add('winner');
@@ -2125,6 +2333,13 @@
       }
       const winnerPlayer = winnerIdx >= 0 ? mapped[winnerIdx] : null;
       if (winnerPlayer) {
+        pushLocalWin({
+          name: data.winnerName || winnerPlayer.name,
+          photo: winnerPlayer.photo || '',
+          pool: data.pool || 0,
+          at: Date.now()
+        });
+        setTimeout(() => { sfxWin(); haptic(me ? 'success' : 'medium'); }, 120);
         showDemoResult(
           winnerPlayer,
           data.pool || 0,
@@ -2260,20 +2475,27 @@
     const card = $('roundResultCard');
     if (!card) return;
     if (!player) {
-      card.classList.remove('show');
+      card.classList.remove('show', 'win-glow');
       return;
     }
     const name = player.name || 'Победитель';
-    $('roundResultAvatar').textContent = String(name).replace(/^@/, '').slice(0, 1).toUpperCase() || '★';
+    const av = $('roundResultAvatar');
+    if (player.photo) {
+      av.innerHTML = `<img src="${String(player.photo).replace(/"/g, '')}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" referrerpolicy="no-referrer" />`;
+    } else {
+      av.textContent = String(name).replace(/^@/, '').slice(0, 1).toUpperCase() || '★';
+    }
     const kicker = $('roundResultKicker');
-    if (kicker) kicker.textContent = won ? 'ПОБЕДА' : 'РАУНД ЗАВЕРШЁН';
+    if (kicker) kicker.textContent = won ? '👑 ПОБЕДА' : 'РАУНД ЗАВЕРШЁН';
     $('roundResultName').textContent = name;
     $('roundResultBank').textContent = `Банк раунда: ${fmt(bank)} Gram`;
     $('roundResultXp').textContent = extraXpText || (won ? '✦ +3 XP за победу' : '✦ +1 XP за участие');
+    card.classList.toggle('win-glow', !!won);
     card.classList.add('show');
   }
   function hideDemoResult() {
-    $('roundResultCard')?.classList.remove('show');
+    const card = $('roundResultCard');
+    card?.classList.remove('show', 'win-glow');
     $('xpRoundToast')?.classList.remove('show');
   }
   // Глобально для onclick + надёжный listener (кнопка «Далее»)
