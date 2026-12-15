@@ -21,17 +21,23 @@ const balances = new Map();
 const socketsByUser = new Map();
 const users = new Map();
 const referrals = new Map();
-const recentWins = []; // { name, photo, pool, at }
+const recentWins = []; // { name, photo, pool, at, roundId }
+let houseBalance = 0; // накопленная комиссия (mTON), пока в памяти
+const HOUSE_FEE_BPS = 200; // 2% = 200 basis points
 let round = freshRound();
 
-function pushRecentWin(entry) {
+function pushRecentWin(entry, { broadcast = true } = {}) {
   if (entry.roundId && recentWins.some(w => w.roundId === entry.roundId)) return;
   recentWins.unshift(entry);
   if (recentWins.length > 20) recentWins.length = 20;
-  io.emit('recent:wins', { items: recentWins });
+  if (broadcast) io.emit('recent:wins', { items: recentWins });
 }
 function emitRecentWins(socket) {
   (socket || io).emit('recent:wins', { items: recentWins });
+}
+function calcHouseFee(pool) {
+  // 2% от банка раунда, минимум 0
+  return Math.max(0, Math.floor(Number(pool) * HOUSE_FEE_BPS / 10000));
 }
 // После каждого перезапуска доступ автоматически закрыт для всех, кроме владельца.
 let accessMode = 'private';
@@ -139,27 +145,39 @@ function finishRound() {
   const winner = pickWeightedWinner(round.players);
   if (!winner) return startFreshRound();
 
+  // Комиссия 2% с банка → houseBalance; победитель получает 98%
+  const fee = calcHouseFee(totalPool);
+  const payout = totalPool - fee;
+  houseBalance += fee;
+
   round.winnerId = winner.userId;
-  balances.set(winner.userId, balanceOf(winner.userId) + totalPool);
+  balances.set(winner.userId, balanceOf(winner.userId) + payout);
   round.players.forEach(p => emitWallet(p.userId));
 
   // seed нужен, чтобы все клиенты рисовали одинаковые свечи
   const seed = crypto.randomInt(1, 2147483647);
-  pushRecentWin({
+  const winEntry = {
     roundId: round.id,
     name: winner.name,
     photo: winner.photo || users.get(winner.userId)?.photo || '',
-    pool: totalPool,
+    pool: payout, // в ленте показываем фактически полученное
     at: Date.now()
-  });
+  };
+  // В ленту НЕ пушим сразу — только после оглашения победителя (~7.2с анимации)
   io.emit('round:finished', {
     roundId: round.id,
     winnerId: winner.userId,
     winnerName: winner.name,
     pool: totalPool,
+    payout,
+    fee,
+    feeBps: HOUSE_FEE_BPS,
     seed,
     state: publicRound()
   });
+  setTimeout(() => {
+    pushRecentWin(winEntry, { broadcast: true });
+  }, 7200);
   // Ждём окончания анимации (~7с) + показ результата (~3.5с)
   setTimeout(startFreshRound, 11000);
 }

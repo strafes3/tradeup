@@ -2146,7 +2146,13 @@
     const el = document.getElementById('onlineCount');
     if (el) el.textContent = String(data.count ?? 0);
   });
+  let pendingRecentWins = null;
   tradeupSocket.on('recent:wins', data => {
+    // не показываем ленту до оглашения победителя
+    if (animating) {
+      pendingRecentWins = data?.items || [];
+      return;
+    }
     renderRecentWins(data?.items || []);
   });
   tradeupSocket.on('referrals:state', data => {
@@ -2348,19 +2354,27 @@
         if (me) awardDemoXP(3, '✦ +3 XP', roundKey + '-win');
       }
       const winnerPlayer = winnerIdx >= 0 ? mapped[winnerIdx] : null;
+      const payout = data.payout != null ? data.payout : (data.pool || 0);
+      const fee = data.fee || 0;
       if (winnerPlayer) {
-        // лента приходит с сервера (recent:wins) — один раз на раунд
         setTimeout(() => { sfxWin(); haptic(me ? 'success' : 'medium'); }, 120);
         showDemoResult(
           winnerPlayer,
-          data.pool || 0,
+          payout,
           me,
           me ? '✦ +4 XP (1 участие + 3 победа)' : (iParticipated ? '✦ +1 XP за участие' : '')
         );
       }
-      // статус победы максимум ~3с, потом «Ожидание игроков»
+      // лента live — только после оглашения (сервер шлёт ~7.2с; плюс pending)
+      if (pendingRecentWins) {
+        renderRecentWins(pendingRecentWins);
+        pendingRecentWins = null;
+      }
+      // статус победы максимум ~3с
       setStatusTemp(
-        me ? `Вы выиграли ${fmt(data.pool)} Gram!` : `Победил ${data.winnerName} · банк ${fmt(data.pool)} Gram`,
+        me
+          ? `Вы выиграли ${fmt(payout)} Gram!${fee ? ` (−2% комиссия)` : ''}`
+          : `Победил ${data.winnerName} · ${fmt(payout)} Gram`,
         3000
       );
 
@@ -2375,7 +2389,10 @@
         document.querySelector('.single-candle')?.classList.remove('hidden');
         document.querySelector('.center-line')?.classList.remove('hidden');
         draw(0);
-        // если temp-статус уже сменился — ок; иначе вернём ожидание
+        if (pendingRecentWins) {
+          renderRecentWins(pendingRecentWins);
+          pendingRecentWins = null;
+        }
         if (!statusClearTimer) {
           setStatus(t('trade.waitingPlayers', 'Ожидание игроков…'), false, 'trade.waitingPlayers');
         }
