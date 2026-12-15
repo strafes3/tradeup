@@ -45,7 +45,12 @@ function publicRound() {
     id: round.id, status: round.status, deadline: round.deadline,
     remainingMs: remainingMs(),
     maxPlayers: MAX_PLAYERS,
-    players: round.players.map(p => ({ userId: p.userId, name: p.name, total: p.total }))
+    players: round.players.map(p => ({
+      userId: p.userId,
+      name: p.name,
+      total: p.total,
+      photo: p.photo || users.get(p.userId)?.photo || ''
+    }))
   };
 }
 function emitClock() {
@@ -165,6 +170,7 @@ function parseTelegramUser(initData, botToken) {
     return {
       id: String(user.id),
       name: user.username ? `@${user.username}` : (user.first_name || `User${user.id}`),
+      photo: user.photo_url || '',
       referrerId: String(params.get('start_param') || '').match(/^ref_(\d+)$/)?.[1] || null
     };
   } catch {
@@ -183,6 +189,7 @@ function identify(socket) {
       const isAdmin = !!adminTelegramId && tgUser.id === adminTelegramId;
       if (!isAdmin && accessMode !== 'public') return null;
       socket.data.displayName = tgUser.name;
+      socket.data.photo = tgUser.photo || auth.photoUrl || '';
       socket.data.isAdmin = isAdmin;
       socket.data.referrerId = tgUser.referrerId;
       return tgUser.id;
@@ -194,6 +201,7 @@ function identify(socket) {
     const raw = String(auth.devUserId || '').trim();
     if (/^[a-zA-Z0-9_-]{1,40}$/.test(raw)) {
       socket.data.displayName = raw;
+      socket.data.photo = auth.photoUrl || '';
       return raw;
     }
   }
@@ -219,8 +227,9 @@ io.on('connection', socket => {
     return;
   }
   const name = socket.data.displayName || userId;
+  const photo = socket.data.photo || '';
   const isNewUser = !users.has(userId);
-  users.set(userId, { name });
+  users.set(userId, { name, photo });
   const referrerId = String(socket.data.referrerId || '');
   if (isNewUser && /^\d+$/.test(referrerId) && referrerId !== userId) {
     if (!referrals.has(referrerId)) referrals.set(referrerId, new Map());
@@ -280,7 +289,7 @@ io.on('connection', socket => {
     if (balance < amount) return sendError(socket, 'Недостаточно средств.');
     balances.set(userId, balance - amount);
     if (!player) {
-      player = { userId, name, total: 0 };
+      player = { userId, name, total: 0, photo: users.get(userId)?.photo || socket.data.photo || '' };
       round.players.push(player);
     }
     player.total += amount;

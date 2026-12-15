@@ -81,8 +81,10 @@
       background: #222a3a;
       border: 1px solid #6f7f9f;
       color: #dbe3f5;
+      overflow: hidden;
     }
     .player-avatar svg { width: 15px; height: 15px; display: block; }
+    .player-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
     .player-row.winner {
       border-color: #ffd45a;
       box-shadow: 0 0 16px rgba(255, 212, 90, 0.75);
@@ -191,8 +193,9 @@
     /* Participant bands are contiguous and squared off: their boundaries remain obvious at rest. */
     .player-list { right:0; top:0; bottom:0; width:132px; gap:1px; padding:0; background:rgba(5,12,22,.20); }
     .player-row { min-height:0; margin:0; padding:4px 5px; border-radius:3px; border:0; border-left:3px solid rgba(180,205,220,.45); background:rgba(13,23,37,.82); gap:5px; font-size:10px; box-shadow:inset 0 -1px rgba(255,255,255,.14); }
-    .player-avatar { flex:0 0 21px; width:21px; height:21px; border-radius:5px; border-width:1px; background:#1b2b3c; }
+    .player-avatar { flex:0 0 22px; width:22px; height:22px; border-radius:6px; border:1px solid rgba(148,163,184,.25); background:#1b2b3c; overflow:hidden; display:grid; place-items:center; }
     .player-avatar svg { width:12px; height:12px; }
+    .player-avatar img { width:100%; height:100%; object-fit:cover; display:block; border-radius:5px; }
     .player-name { font-size:10px; }
     .player-chance { font-size:10px; color:#a7e6c8; }
     .player-row.winner { border-left-color:#f4d28a !important; border-radius:3px; background:rgba(103,83,39,.94); box-shadow:inset 0 0 0 1px rgba(255,221,148,.55),0 0 8px rgba(255,207,111,.18); }
@@ -1329,15 +1332,17 @@
       $('playerList').innerHTML = '';
       return;
     }
+    const fallbackSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z"/></svg>';
     $('playerList').innerHTML = list.map((p, i) => {
       const share = zones[i] ? zones[i].share : (1 / list.length);
       const pct = (share * 100).toFixed(1);
-      // flex-grow пропорционален доле ставки — зона занимает соответствующую высоту
+      const photo = p.photo || p.photo_url || '';
+      const avatarInner = photo
+        ? `<img src="${String(photo).replace(/"/g, '')}" alt="" referrerpolicy="no-referrer" />`
+        : fallbackSvg;
       return `<div class="player-row" style="flex:${Math.max(share, 0.08)} 1 0%;border-left-color:rgb(${COLORS[i % COLORS.length]})">
-        <span class="player-avatar" style="border-color:rgb(${COLORS[i % COLORS.length]})">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z"/></svg>
-        </span>
-        <span class="player-name">${p.name}</span>
+        <span class="player-avatar" style="border-color:rgb(${COLORS[i % COLORS.length]})">${avatarInner}</span>
+        <span class="player-name">${p.name || p.userId || 'Player'}</span>
         <b class="player-chance">${pct}%</b>
       </div>`;
     }).join('');
@@ -1410,12 +1415,11 @@
 
 
 
-  // Свечи в стиле idle single-candle: неоновое тело + свечение (зелёные / красные)
+  // Свечи: неон как idle, но со слабым свечением
   function paintCandles(cx, w, h, candles, progress, pad) {
     if (!candles || !candles.length) return;
     const area = Math.max(40, w - pad - 16);
     const step = area / CANDLES;
-    // Как у .single-candle: узкое яркое тело
     const bodyW = Math.max(6, Math.min(11, step * 0.62));
 
     for (let i = 0; i < Math.ceil(progress); i++) {
@@ -1424,10 +1428,9 @@
       const part = Math.min(1, progress - i);
       const now = c.open + (c.close - c.open) * part;
       const x = 8 + step * (i + 0.5);
-      const bull = now <= c.open; // меньше y = выше на экране
+      const bull = now <= c.open;
       const core = bull ? '#00ed91' : '#ff3b5c';
-      const soft = bull ? 'rgba(0,237,145,0.55)' : 'rgba(255,59,92,0.55)';
-      const outer = bull ? 'rgba(0,237,145,0.22)' : 'rgba(255,59,92,0.22)';
+      const soft = bull ? 'rgba(0,237,145,0.35)' : 'rgba(255,59,92,0.35)';
 
       const wickTop = (part < 1 ? Math.min(c.open, now) : Math.min(c.high, c.open, c.close)) * h;
       const wickBot = (part < 1 ? Math.max(c.open, now) : Math.max(c.low, c.open, c.close)) * h;
@@ -1437,29 +1440,23 @@
 
       cx.save();
 
-      // Внешнее свечение (как box-shadow 0 0 28px)
-      cx.shadowColor = core;
-      cx.shadowBlur = 18;
-      cx.fillStyle = soft;
-      cx.fillRect(bx - 1, bodyTop - 1, bodyW + 2, bodyH + 2);
-
-      // Фитиль с glow
+      // Фитиль — лёгкий glow
       cx.strokeStyle = core;
       cx.lineWidth = 2;
       cx.lineCap = 'round';
-      cx.shadowBlur = 10;
+      cx.shadowColor = core;
+      cx.shadowBlur = 4;
       cx.beginPath();
       cx.moveTo(x, wickTop);
       cx.lineTo(x, wickBot);
       cx.stroke();
 
-      // Яркое тело (solid neon)
-      cx.shadowBlur = 14;
+      // Тело — слабое свечение
+      cx.shadowBlur = 5;
       cx.fillStyle = core;
-      cx.beginPath();
-      // лёгкое скругление как border-radius:1px
       const r = 1.5;
       const t = bodyTop, b = bodyTop + bodyH, l = bx, ri = bx + bodyW;
+      cx.beginPath();
       cx.moveTo(l + r, t);
       cx.lineTo(ri - r, t);
       cx.quadraticCurveTo(ri, t, ri, t + r);
@@ -1471,14 +1468,13 @@
       cx.quadraticCurveTo(l, t, l + r, t);
       cx.fill();
 
-      // Второй проход без blur — чёткое ядро
+      // Чёткое ядро без blur
       cx.shadowBlur = 0;
       cx.fillStyle = core;
       cx.fillRect(bx + 1, bodyTop + 1, Math.max(1, bodyW - 2), Math.max(1, bodyH - 2));
 
       cx.restore();
 
-      // Направляющая на активной свече
       if (i === Math.ceil(progress) - 1) {
         cx.save();
         cx.strokeStyle = soft;
@@ -1491,9 +1487,9 @@
         cx.setLineDash([]);
         cx.fillStyle = core;
         cx.shadowColor = core;
-        cx.shadowBlur = 8;
+        cx.shadowBlur = 3;
         cx.beginPath();
-        cx.arc(w - pad, now * h, 3, 0, Math.PI * 2);
+        cx.arc(w - pad, now * h, 2.5, 0, Math.PI * 2);
         cx.fill();
         cx.restore();
       }
@@ -1885,8 +1881,9 @@
     } else submitDemoBet();
   });
 
+  const _photoUrl = (window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url) || '';
   const tradeupSocket = io({
-    auth: { initData: _initData, devUserId: _devUser }
+    auth: { initData: _initData, devUserId: _devUser, photoUrl: _photoUrl }
   });
 
   tradeupSocket.on('connect', () => {
@@ -1990,7 +1987,8 @@
 
     const mapped = list.map(p => ({
       name: p.name || p.userId,
-      bet: p.total || 0
+      bet: p.total || 0,
+      photo: p.photo || p.photo_url || ''
     }));
     const zones = makeZones(mapped);
     renderPlayers(mapped, zones);
@@ -2074,7 +2072,7 @@
     // Одинаковый seed → одинаковые свечи у всех
     setSeed(data.seed || 1);
 
-    const mapped = players.map(p => ({ name: p.name || p.userId, bet: p.total || 0 }));
+    const mapped = players.map(p => ({ name: p.name || p.userId, bet: p.total || 0, photo: p.photo || p.photo_url || '' }));
     const zones = makeZones(mapped);
     renderPlayers(mapped, zones);
     $('roundPlayers').textContent = players.length;
