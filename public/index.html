@@ -307,21 +307,36 @@
     .profile-stat-mark { width:26px; height:3px; margin-bottom:12px; border-radius:2px; background:#85d5b6; }
     .profile-stat-label { color:#8fa1b3; font-size:10px; letter-spacing:.03em; }
     .profile-stat-value { margin-top:4px; color:#f0f4f7; font-size:20px; font-weight:750; letter-spacing:-.03em; }
-    .wallet-card { margin-bottom:13px; padding:15px 16px; border-radius:16px; background:rgba(16,28,42,.92); border:1px solid rgba(100,180,255,.14); }
-    .wallet-card-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .wallet-addr { margin-top:4px; font-size:13px; font-weight:700; color:#dcecff; font-family:ui-monospace,monospace; }
-    .wallet-addr.linked { color:#9ef3d8; }
-    .wallet-connect-btn { flex-shrink:0; padding:9px 12px; border-radius:11px; border:0; font-weight:700; font-size:12px; color:#061018; background:linear-gradient(135deg,#7dd3fc,#38bdf8); cursor:pointer; }
-    .wallet-connect-btn.linked { background:rgba(255,255,255,.08); color:#c5d0dc; border:1px solid rgba(255,255,255,.12); }
-    .wallet-card-note { margin-top:10px; font-size:10px; line-height:1.4; color:rgba(180,200,220,.55); }
-    .profile-withdraw-btn { border:0; background:transparent; color:#8ec9ff; font-size:11px; font-weight:700; cursor:pointer; }
-    .wallet-modal-sheet { max-width:380px; }
-    .wallet-modal-input { width:100%; margin-top:8px; padding:12px 14px; border-radius:12px; border:1px solid rgba(148,163,184,.2); background:rgba(0,0,0,.28); color:#fff; font-size:16px; font-weight:700; }
-    .wallet-modal-actions { display:flex; gap:8px; margin-top:14px; }
-    .wallet-modal-actions button { flex:1; height:44px; border:0; border-radius:12px; font-weight:700; cursor:pointer; }
-    .wallet-btn-primary { background:linear-gradient(135deg,#9ef3d8,#5eead4); color:#06140f; }
-    .wallet-btn-ghost { background:rgba(255,255,255,.08); color:#e8eef8; }
-    .wallet-memo { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.25); font-size:11px; color:#b8c8dc; word-break:break-all; }
+    .header-spacer { width:36px; height:36px; }
+    .profile-balance-link { width:100%; text-align:left; cursor:pointer; border:0; display:block; -webkit-tap-highlight-color:transparent; }
+    .profile-balance-go { flex-shrink:0; padding:8px 12px; border-radius:11px; font-size:12px; font-weight:700; color:#9ef3d8; background:rgba(94,234,212,.12); border:1px solid rgba(94,234,212,.22); }
+    .wallet-page { padding:12px 18px 24px; max-width:420px; margin:0 auto; }
+    .wallet-back { border:0; background:transparent; color:#9ef3d8; font-size:15px; font-weight:700; padding:6px 0 14px; cursor:pointer; }
+    .wallet-balance-block { text-align:center; padding:28px 16px 22px; border-radius:22px; background:linear-gradient(145deg,rgba(24,48,52,.95),rgba(14,22,36,.98)); border:1px solid rgba(137,218,191,.18); margin-bottom:22px; }
+    .wallet-balance-label { font-size:12px; color:rgba(180,210,200,.65); font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+    .wallet-balance-value { margin-top:8px; font-size:36px; font-weight:800; color:#f4fbf6; letter-spacing:-.03em; }
+    .wallet-page-addr { margin-top:10px; font-size:12px; color:#9ef3d8; font-family:ui-monospace,monospace; }
+    .wallet-need-connect { text-align:center; padding:8px 4px; }
+    .wallet-need-connect p { font-size:13px; color:rgba(200,220,230,.7); line-height:1.45; margin-bottom:18px; }
+    .wallet-round-row { display:flex; justify-content:center; gap:28px; margin-bottom:18px; }
+    .wallet-round-btn { display:flex; flex-direction:column; align-items:center; gap:8px; width:96px; border:0; background:transparent; color:#e8f4f0; font-size:12px; font-weight:700; cursor:pointer; }
+    .wallet-round-ico { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:22px; background:linear-gradient(145deg,rgba(94,234,212,.2),rgba(56,189,248,.12)); border:1px solid rgba(158,243,216,.28); color:#9ef3d8; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+    .wallet-round-primary { width:100%; max-width:280px; margin:0 auto; padding:0; }
+    .wallet-round-primary .wallet-round-ico,
+    .wallet-round-primary { 
+      /* single full-width connect button */
+    }
+    button.wallet-round-primary {
+      width:100%; max-width:280px; height:52px; border-radius:16px; border:0;
+      background:linear-gradient(135deg,#9ef3d8,#5eead4); color:#06140f; font-size:15px; font-weight:800;
+      box-shadow:0 8px 22px rgba(94,234,212,.25);
+    }
+    .wallet-unlink-btn { display:block; margin:0 auto 16px; border:0; background:transparent; color:rgba(255,255,255,.4); font-size:12px; cursor:pointer; }
+    .wallet-panel { margin-top:8px; padding:16px; border-radius:16px; background:rgba(12,20,32,.9); border:1px solid rgba(148,163,184,.12); }
+    .wallet-panel-title { font-size:14px; font-weight:800; color:#e8f4f0; margin-bottom:4px; }
+    .wallet-modal-input { width:100%; margin-top:8px; padding:12px 14px; border-radius:12px; border:1px solid rgba(148,163,184,.2); background:rgba(0,0,0,.28); color:#fff; font-size:16px; font-weight:700; box-sizing:border-box; }
+    .wallet-btn-primary { background:linear-gradient(135deg,#9ef3d8,#5eead4); color:#06140f; font-weight:700; cursor:pointer; }
+    .wallet-memo { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.25); font-size:11px; color:#b8c8dc; word-break:break-all; line-height:1.45; }
     .profile-section-label { margin:18px 2px 9px; color:#78908f; font-size:9px; font-weight:800; letter-spacing:.19em; text-transform:uppercase; }
     .profile-menu { display:grid; gap:8px; margin-bottom:10px; }
     .profile-menu-item { display:flex; align-items:center; gap:12px; width:100%; min-height:62px; padding:10px 13px; border-radius:15px; text-align:left; color:#eef4f3; background:rgba(20,31,45,.92); border:1px solid rgba(160,190,195,.09); transition:transform .15s ease,background .15s ease,border-color .15s ease; }
@@ -685,9 +700,7 @@
 <body>
 <div class="app">
   <div id="profileHeader" class="profile-header hidden">
-    <button class="header-action" aria-label="Кошелёк" title="Кошелёк">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h13a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M3.5 8h14.8a2.2 2.2 0 0 1 0 4.4H17"/><path d="M17 10.2h.01"/></svg>
-    </button>
+    <div class="header-spacer" aria-hidden="true"></div>
     <button id="accessToggle" class="access-toggle" type="button">🔒 Только я</button>
     <button class="header-action settings-action" aria-label="Настройки" title="Настройки">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg>
@@ -794,30 +807,18 @@
         </button>
       </div>
 
-      <div class="profile-balance">
+      <button type="button" class="profile-balance profile-balance-link" id="openWalletBtn" onclick="showPage('wallet')">
         <div class="profile-balance-top">
           <div>
             <div class="profile-label" data-i18n="profile.balance">Доступный баланс</div>
             <div class="profile-balance-value"><span id="profileBalanceValue">0</span> <span class="profile-currency" id="profileCurrency">TU</span></div>
           </div>
-          <button class="profile-add-funds" type="button" id="btnDeposit" onclick="openDepositModal()">Пополнить</button>
+          <span class="profile-balance-go">Кошелёк ›</span>
         </div>
         <div class="profile-balance-foot">
           <div><span data-i18n="profile.currencyLabel">Игровая валюта</span><b id="currencyLabel">TU</b></div>
-          <button type="button" id="btnWithdraw" class="profile-withdraw-btn" onclick="openWithdrawModal()">Вывести</button>
         </div>
-      </div>
-
-      <div class="wallet-card" id="walletCard">
-        <div class="wallet-card-top">
-          <div>
-            <div class="profile-label">TON-кошелёк</div>
-            <div id="walletAddressLabel" class="wallet-addr">Не привязан</div>
-          </div>
-          <button type="button" class="wallet-connect-btn" id="btnWalletConnect">Подключить</button>
-        </div>
-        <div class="wallet-card-note">1 TU = 1 Gram (TON) при депозите. Ставки списываются с баланса TU.</div>
-      </div>
+      </button>
 
       <div class="profile-stats">
         <div class="profile-stat"><div class="profile-stat-mark"></div><div class="profile-stat-label" data-i18n="profile.totalGames">Сыграно раундов</div><div id="totalGames" class="profile-stat-value">0</div></div>
@@ -855,6 +856,53 @@
         <button class="profile-menu-item" type="button" onclick="setStatus('История транзакций пока недоступна')">
           <span class="profile-menu-icon">≋</span><span class="min-w-0"><span class="profile-menu-title block">История операций</span><span class="profile-menu-sub block">Ставки и движения баланса</span></span><span class="profile-menu-arrow">›</span>
         </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Страница кошелька -->
+  <section id="walletPage" class="page hidden flex-1 min-h-0 flex-col">
+    <div class="wallet-page">
+      <button type="button" class="wallet-back" onclick="showPage('profile')">‹ Назад</button>
+      <div class="wallet-balance-block">
+        <div class="wallet-balance-label">Баланс</div>
+        <div class="wallet-balance-value"><span id="walletPageBalance">0</span> <span id="walletPageCurrency">TU</span></div>
+        <div id="walletPageAddr" class="wallet-page-addr hidden"></div>
+      </div>
+
+      <!-- Не подключён -->
+      <div id="walletNeedConnect" class="wallet-need-connect">
+        <p>Подключите TON-кошелёк (Tonkeeper), чтобы пополнять и выводить TU.</p>
+        <button type="button" class="wallet-round-btn wallet-round-primary" id="btnWalletConnect">Подключить кошелёк</button>
+      </div>
+
+      <!-- Подключён -->
+      <div id="walletActions" class="wallet-actions hidden">
+        <div class="wallet-round-row">
+          <button type="button" class="wallet-round-btn" id="btnDeposit" onclick="walletShowPanel('deposit')">
+            <span class="wallet-round-ico">↓</span>
+            <span>Пополнить</span>
+          </button>
+          <button type="button" class="wallet-round-btn" id="btnWithdraw" onclick="walletShowPanel('withdraw')">
+            <span class="wallet-round-ico">↑</span>
+            <span>Вывести</span>
+          </button>
+        </div>
+        <button type="button" class="wallet-unlink-btn" id="btnWalletUnlink">Отвязать кошелёк</button>
+
+        <div id="walletDepositPanel" class="wallet-panel hidden">
+          <div class="wallet-panel-title">Пополнить</div>
+          <input id="depositAmountInput" class="wallet-modal-input" type="number" min="0.1" step="0.1" value="1" placeholder="Сумма TU" />
+          <div id="depositResult" class="wallet-memo hidden"></div>
+          <button type="button" class="wallet-btn-primary" style="width:100%;margin-top:12px;height:44px;border:0;border-radius:12px" onclick="submitDeposit()">Создать заявку</button>
+          <button type="button" class="wallet-btn-primary hidden" id="depositDevCreditBtn" style="width:100%;margin-top:8px;height:44px;border:0;border-radius:12px;opacity:.85" onclick="devCreditDeposit()">DEV: зачислить сразу</button>
+        </div>
+
+        <div id="walletWithdrawPanel" class="wallet-panel hidden">
+          <div class="wallet-panel-title">Вывести</div>
+          <input id="withdrawAmountInput" class="wallet-modal-input" type="number" min="0.5" step="0.1" value="1" placeholder="Сумма TU" />
+          <button type="button" class="wallet-btn-primary" style="width:100%;margin-top:12px;height:44px;border:0;border-radius:12px" onclick="submitWithdraw()">Вывести на кошелёк</button>
+        </div>
       </div>
     </div>
   </section>
@@ -1096,24 +1144,28 @@
     if (user.photo_url) avatarEl.src = user.photo_url;
   }
   function showPage(page) {
-    const pages = ['trade', 'profile', 'giveaways'];
+    const pages = ['trade', 'profile', 'giveaways', 'wallet'];
     if (!pages.includes(page)) page = 'trade';
     const isTrade = page === 'trade';
     const isProfile = page === 'profile';
     const isGw = page === 'giveaways';
+    const isWallet = page === 'wallet';
     document.getElementById('tradePage')?.classList.toggle('hidden', !isTrade);
     document.getElementById('profilePage')?.classList.toggle('hidden', !isProfile);
     document.getElementById('giveawaysPage')?.classList.toggle('hidden', !isGw);
-    // header visible on profile only (no settings on giveaways)
-    document.getElementById('profileHeader')?.classList.toggle('hidden', !isProfile);
+    document.getElementById('walletPage')?.classList.toggle('hidden', !isWallet);
+    // header: профиль и кошелёк
+    document.getElementById('profileHeader')?.classList.toggle('hidden', !(isProfile || isWallet));
     document.querySelector('.settings-action')?.classList.toggle('hidden-settings', !isProfile);
     document.getElementById('tradeTab')?.classList.toggle('active', isTrade);
-    document.getElementById('profileTab')?.classList.toggle('active', isProfile);
+    document.getElementById('profileTab')?.classList.toggle('active', isProfile || isWallet);
     document.getElementById('giveawaysTab')?.classList.toggle('active', isGw);
     closeSettings();
     if (isGw || isProfile) syncGiveawayProfile();
-    if (window.__navSetActive) window.__navSetActive(page);
+    if (isWallet) updateWalletUI();
+    if (window.__navSetActive) window.__navSetActive(isWallet ? 'profile' : page);
   }
+  window.showPage = showPage;
 
   function syncGiveawayProfile() {
     const name = document.getElementById('userName')?.textContent || 'Trader';
@@ -1493,27 +1545,43 @@
     const text = Number.isInteger(v) ? v.toFixed(1) : String(v);
     const el = $('tonBalance'); if (el) el.textContent = text;
     const pv = document.getElementById('profileBalanceValue'); if (pv) pv.textContent = text;
-    document.querySelectorAll('.profile-currency, #currencyLabel').forEach(n => {
+    const wb = document.getElementById('walletPageBalance'); if (wb) wb.textContent = text;
+    document.querySelectorAll('.profile-currency, #currencyLabel, #walletPageCurrency').forEach(n => {
       if (n) n.textContent = currencySymbol;
     });
   }
 
   function updateWalletUI() {
-    const label = $('walletAddressLabel');
-    const btn = $('btnWalletConnect');
-    if (!label || !btn) return;
+    const need = $('walletNeedConnect');
+    const actions = $('walletActions');
+    const addr = $('walletPageAddr');
     if (linkedWallet?.address) {
-      label.textContent = linkedWallet.short || linkedWallet.address;
-      label.classList.add('linked');
-      btn.textContent = 'Отвязать';
-      btn.classList.add('linked');
+      need?.classList.add('hidden');
+      actions?.classList.remove('hidden');
+      if (addr) {
+        addr.textContent = linkedWallet.short || linkedWallet.address;
+        addr.classList.remove('hidden');
+      }
     } else {
-      label.textContent = 'Не привязан';
-      label.classList.remove('linked');
-      btn.textContent = 'Подключить';
-      btn.classList.remove('linked');
+      need?.classList.remove('hidden');
+      actions?.classList.add('hidden');
+      addr?.classList.add('hidden');
+      $('walletDepositPanel')?.classList.add('hidden');
+      $('walletWithdrawPanel')?.classList.add('hidden');
     }
   }
+
+  window.walletShowPanel = function (which) {
+    const dep = $('walletDepositPanel');
+    const wit = $('walletWithdrawPanel');
+    if (which === 'deposit') {
+      dep?.classList.toggle('hidden');
+      wit?.classList.add('hidden');
+    } else {
+      wit?.classList.toggle('hidden');
+      dep?.classList.add('hidden');
+    }
+  };
 
   function initTonConnect() {
     if (tonConnectUI || typeof TON_CONNECT_UI === 'undefined') return;
@@ -1534,30 +1602,13 @@
     }
   }
 
-  window.openDepositModal = function () {
-    if (!linkedWallet) {
-      alert('Сначала привяжите TON-кошелёк в профиле.');
-      return;
-    }
-    pendingDepositId = null;
-    $('depositResult')?.classList.add('hidden');
-    $('depositDevCreditBtn')?.classList.add('hidden');
-    $('depositModal')?.classList.remove('hidden');
-  };
-  window.closeDepositModal = function () { $('depositModal')?.classList.add('hidden'); };
-  window.openWithdrawModal = function () {
-    if (!linkedWallet) {
-      alert('Сначала привяжите TON-кошелёк.');
-      return;
-    }
-    $('withdrawModal')?.classList.remove('hidden');
-  };
-  window.closeWithdrawModal = function () { $('withdrawModal')?.classList.add('hidden'); };
-
   window.submitDeposit = function () {
     const raw = parseFloat($('depositAmountInput')?.value || '0');
     const amount = Math.round(raw * 1000);
     if (!amount || amount < 100) return alert('Минимум 0.1 TU');
+    pendingDepositId = null;
+    $('depositResult')?.classList.add('hidden');
+    $('depositDevCreditBtn')?.classList.add('hidden');
     tradeupSocket.emit('deposit:create', { amount });
   };
   window.devCreditDeposit = function () {
@@ -1571,15 +1622,9 @@
     tradeupSocket.emit('withdraw:create', { amount });
   };
 
-  document.getElementById('btnWalletConnect')?.addEventListener('click', async () => {
-    if (linkedWallet) {
-      tradeupSocket.emit('wallet:unlink');
-      try { await tonConnectUI?.disconnect(); } catch (_) {}
-      return;
-    }
+  async function connectWalletFlow() {
     initTonConnect();
     if (!tonConnectUI) {
-      // fallback: ручной ввод адреса
       const addr = prompt('Вставьте TON-адрес кошелька (UQ… / EQ…):');
       if (addr) tradeupSocket.emit('wallet:link', { address: addr.trim() });
       return;
@@ -1590,6 +1635,11 @@
       const addr = prompt('TonConnect недоступен. Вставьте адрес вручную:');
       if (addr) tradeupSocket.emit('wallet:link', { address: addr.trim() });
     }
+  }
+  document.getElementById('btnWalletConnect')?.addEventListener('click', () => connectWalletFlow());
+  document.getElementById('btnWalletUnlink')?.addEventListener('click', async () => {
+    tradeupSocket.emit('wallet:unlink');
+    try { await tonConnectUI?.disconnect(); } catch (_) {}
   });
 
   // Seeded RNG — одинаковый seed = одинаковые свечи у всех клиентов
@@ -2441,12 +2491,15 @@
     $('depositDevCreditBtn')?.classList.remove('hidden');
   });
   tradeupSocket.on('deposit:credited', data => {
-    alert(`Зачислено ${fmt(data.amount)} TU`);
-    closeDepositModal();
+    alert(`Зачислено ${fmt(data.amount)} ${currencySymbol}`);
+    pendingDepositId = null;
+    $('depositResult')?.classList.add('hidden');
+    $('depositDevCreditBtn')?.classList.add('hidden');
+    $('walletDepositPanel')?.classList.add('hidden');
   });
   tradeupSocket.on('withdraw:created', data => {
-    alert(`Заявка на вывод ${fmt(data.amount)} TU → ${data.short || data.to}\nСтатус: pending`);
-    closeWithdrawModal();
+    alert(`Заявка на вывод ${fmt(data.amount)} ${currencySymbol} → ${data.short || data.to}`);
+    $('walletWithdrawPanel')?.classList.add('hidden');
   });
 
   // --- Таймер раунда: единственный источник времени — сервер ---
