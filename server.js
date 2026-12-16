@@ -9,20 +9,27 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = Number(process.env.PORT || 3000);
-const MIN_BET = 100;             // 0.1 TON, единица = 0.001 TON
-const START_BALANCE = 100000;    // 100 TON для локального теста
+const MIN_BET = 100;             // 0.1 TU, единица = 0.001 TU (1 TU ≈ 1 Gram/TON по курсу 1:1)
+const START_BALANCE = Number(process.env.START_BALANCE_MTU || 100000); // тест: 100 TU
 const MAX_PLAYERS = 5;
 const WAIT_SECOND_MS = 30_000;
 const BETTING_MS = 10_000;
+const CURRENCY = String(process.env.CURRENCY_SYMBOL || 'TU'); // внутренняя валюта TradeUp
+const HOUSE_WALLET = String(process.env.HOUSE_WALLET || '').trim(); // TON-адрес для депозитов
+const MIN_DEPOSIT = 100;  // 0.1 TU
+const MIN_WITHDRAW = 500; // 0.5 TU
 
 // ВАЖНО: память процесса — только для локального прототипа. После перезапуска
 // данные исчезнут. Для публикации нужны Telegram initData validation + PostgreSQL.
 const balances = new Map();
+const wallets = new Map();      // userId -> { address, linkedAt }
+const deposits = new Map();     // id -> deposit
+const withdrawals = new Map();  // id -> withdrawal
 const socketsByUser = new Map();
 const users = new Map();
 const referrals = new Map();
 const recentWins = []; // { name, photo, pool, at, roundId }
-let houseBalance = 0; // накопленная комиссия (mTON), пока в памяти
+let houseBalance = 0; // накопленная комиссия (mTU), пока в памяти
 const HOUSE_FEE_BPS = 200; // 2% = 200 basis points
 let round = freshRound();
 
@@ -50,8 +57,23 @@ function freshRound() {
   return { id: crypto.randomUUID(), status: 'waiting', players: [], deadline: null, winnerId: null };
 }
 function balanceOf(id) {
-  if (!balances.has(id)) balances.set(id, START_BALANCE);
+  if (!balances.has(id)) {
+    // В dev даём тестовый баланс; в проде старт с 0 — пополнение через кошелёк
+    const starter = process.env.DEV_AUTH === 'true' ? START_BALANCE : 0;
+    balances.set(id, starter);
+  }
   return balances.get(id);
+}
+function isValidTonAddress(addr) {
+  if (typeof addr !== 'string') return false;
+  const a = addr.trim();
+  // friendly EQ/UQ… или raw 0:hex
+  return /^(UQ|EQ)[A-Za-z0-9_-]{46,68}$/.test(a) || /^0:[a-fA-F0-9]{64}$/.test(a);
+}
+function shortAddr(addr) {
+  const a = String(addr || '');
+  if (a.length < 12) return a;
+  return a.slice(0, 6) + '…' + a.slice(-4);
 }
 function remainingMs() {
   if (!round.deadline || !['waiting', 'betting'].includes(round.status)) return 0;
@@ -85,7 +107,17 @@ function emitState() {
 }
 function emitWallet(userId) {
   const socketIds = socketsByUser.get(userId) || new Set();
-  for (const id of socketIds) io.to(id).emit('wallet:state', { balance: balanceOf(userId), unit: 'mTON' });
+  const linked = wallets.get(userId) || null;
+  const payload = {
+    balance: balanceOf(userId),
+    unit: 'mTU',
+    currency: CURRENCY,
+    wallet: linked ? { address: linked.address, short: shortAddr(linked.address), linkedAt: linked.linkedAt } : null,
+    houseWallet: HOUSE_WALLET || null,
+    minDeposit: MIN_DEPOSIT,
+    minWithdraw: MIN_WITHDRAW
+  };
+  for (const id of socketIds) io.to(id).emit('wallet:state', payload);
 }
 function onlineCount() {
   // уникальные пользователи с хотя бы одним активным сокетом
@@ -250,7 +282,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'tradeup' }));
 app.get('/config', (_req, res) => res.json({
   botUsername: String(process.env.BOT_USERNAME || '').replace(/^@/, ''),
-  miniAppShortName: String(process.env.MINI_APP_SHORT_NAME || '')
+  miniAppShortName: String(process.env.MINI_APP_SHORT_NAME || ''),
+  currency: CURRENCY,
+  houseWallet: HOUSE_WALLET || null,
+  minDeposit: MIN_DEPOSIT,
+  minWithdraw: MIN_WITHDRAW
 }));
 
 io.on('connection', socket => {
@@ -346,6 +382,99 @@ io.on('connection', socket => {
     } else {
       emitState();
     }
+  });
+
+  // --- Кошелёк: привязка TON-адреса ---
+  socket.on('wallet:link', payload => {
+    const address = String(payload?.address || '').trim();
+    if (!isValidTonAddress(address)) return sendError(socket, 'Некорректный TON-адрес.');
+    wallets.set(userId, { address, linkedAt: Date.now() });
+    const u = users.get(userId) || { name };
+    u.wallet = address;
+    users.set(userId, u);
+    emitWallet(userId);
+    socket.emit('wallet:linked', { address, short: shortAddr(address) });
+  });
+
+  socket.on('wallet:unlink', () => {
+    wallets.delete(userId);
+    const u = users.get(userId);
+    if (u) { delete u.wallet; users.set(userId, u); }
+    emitWallet(userId);
+    socket.emit('wallet:unlinked', {});
+  });
+
+  // Депозит: создаём заявку. В DEV можно сразу зачислить (deposit:devCredit).
+  // В проде: пользователь шлёт TON на HOUSE_WALLET, админ/watcher подтверждает.
+  socket.on('deposit:create', payload => {
+    const amount = Number(payload?.amount);
+    if (!Number.isSafeInteger(amount) || amount < MIN_DEPOSIT) {
+      return sendError(socket, `Минимальный депозит — ${MIN_DEPOSIT / 1000} ${CURRENCY}.`);
+    }
+    const linked = wallets.get(userId);
+    if (!linked) return sendError(socket, 'Сначала привяжите кошелёк.');
+    const id = crypto.randomUUID();
+    const memo = `TU${userId.slice(-6)}${id.slice(0, 8)}`;
+    const dep = {
+      id, userId, amount, memo,
+      from: linked.address,
+      to: HOUSE_WALLET || null,
+      status: 'pending',
+      createdAt: Date.now()
+    };
+    deposits.set(id, dep);
+    socket.emit('deposit:created', {
+      id: dep.id,
+      amount: dep.amount,
+      memo: dep.memo,
+      to: dep.to,
+      currency: CURRENCY
+    });
+  });
+
+  // Только DEV / админ: мгновенное зачисление (симуляция успешного перевода)
+  socket.on('deposit:devCredit', payload => {
+    const allow = process.env.DEV_AUTH === 'true' || socket.data.isAdmin;
+    if (!allow) return sendError(socket, 'Подтверждение депозита доступно только в dev/admin.');
+    const id = String(payload?.id || '');
+    const dep = deposits.get(id);
+    if (!dep || dep.userId !== userId) return sendError(socket, 'Заявка не найдена.');
+    if (dep.status !== 'pending') return sendError(socket, 'Заявка уже обработана.');
+    dep.status = 'credited';
+    dep.creditedAt = Date.now();
+    balances.set(userId, balanceOf(userId) + dep.amount);
+    emitWallet(userId);
+    socket.emit('deposit:credited', { id: dep.id, amount: dep.amount, balance: balanceOf(userId) });
+  });
+
+  // Вывод: заявка, средства замораживаются до обработки
+  socket.on('withdraw:create', payload => {
+    const amount = Number(payload?.amount);
+    if (!Number.isSafeInteger(amount) || amount < MIN_WITHDRAW) {
+      return sendError(socket, `Минимальный вывод — ${MIN_WITHDRAW / 1000} ${CURRENCY}.`);
+    }
+    const linked = wallets.get(userId);
+    if (!linked) return sendError(socket, 'Сначала привяжите кошелёк.');
+    const bal = balanceOf(userId);
+    if (bal < amount) return sendError(socket, 'Недостаточно средств.');
+    balances.set(userId, bal - amount);
+    const id = crypto.randomUUID();
+    const w = {
+      id, userId, amount,
+      to: linked.address,
+      status: 'pending',
+      createdAt: Date.now()
+    };
+    withdrawals.set(id, w);
+    emitWallet(userId);
+    socket.emit('withdraw:created', {
+      id: w.id,
+      amount: w.amount,
+      to: w.to,
+      short: shortAddr(w.to),
+      status: w.status,
+      currency: CURRENCY
+    });
   });
 
   socket.on('disconnect', () => {

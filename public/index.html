@@ -6,6 +6,7 @@
   <title>TradeUp</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@2.0.11/dist/tonconnect-ui.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin: 0; padding: 0; }
@@ -306,6 +307,21 @@
     .profile-stat-mark { width:26px; height:3px; margin-bottom:12px; border-radius:2px; background:#85d5b6; }
     .profile-stat-label { color:#8fa1b3; font-size:10px; letter-spacing:.03em; }
     .profile-stat-value { margin-top:4px; color:#f0f4f7; font-size:20px; font-weight:750; letter-spacing:-.03em; }
+    .wallet-card { margin-bottom:13px; padding:15px 16px; border-radius:16px; background:rgba(16,28,42,.92); border:1px solid rgba(100,180,255,.14); }
+    .wallet-card-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .wallet-addr { margin-top:4px; font-size:13px; font-weight:700; color:#dcecff; font-family:ui-monospace,monospace; }
+    .wallet-addr.linked { color:#9ef3d8; }
+    .wallet-connect-btn { flex-shrink:0; padding:9px 12px; border-radius:11px; border:0; font-weight:700; font-size:12px; color:#061018; background:linear-gradient(135deg,#7dd3fc,#38bdf8); cursor:pointer; }
+    .wallet-connect-btn.linked { background:rgba(255,255,255,.08); color:#c5d0dc; border:1px solid rgba(255,255,255,.12); }
+    .wallet-card-note { margin-top:10px; font-size:10px; line-height:1.4; color:rgba(180,200,220,.55); }
+    .profile-withdraw-btn { border:0; background:transparent; color:#8ec9ff; font-size:11px; font-weight:700; cursor:pointer; }
+    .wallet-modal-sheet { max-width:380px; }
+    .wallet-modal-input { width:100%; margin-top:8px; padding:12px 14px; border-radius:12px; border:1px solid rgba(148,163,184,.2); background:rgba(0,0,0,.28); color:#fff; font-size:16px; font-weight:700; }
+    .wallet-modal-actions { display:flex; gap:8px; margin-top:14px; }
+    .wallet-modal-actions button { flex:1; height:44px; border:0; border-radius:12px; font-weight:700; cursor:pointer; }
+    .wallet-btn-primary { background:linear-gradient(135deg,#9ef3d8,#5eead4); color:#06140f; }
+    .wallet-btn-ghost { background:rgba(255,255,255,.08); color:#e8eef8; }
+    .wallet-memo { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.25); font-size:11px; color:#b8c8dc; word-break:break-all; }
     .profile-section-label { margin:18px 2px 9px; color:#78908f; font-size:9px; font-weight:800; letter-spacing:.19em; text-transform:uppercase; }
     .profile-menu { display:grid; gap:8px; margin-bottom:10px; }
     .profile-menu-item { display:flex; align-items:center; gap:12px; width:100%; min-height:62px; padding:10px 13px; border-radius:15px; text-align:left; color:#eef4f3; background:rgba(20,31,45,.92); border:1px solid rgba(160,190,195,.09); transition:transform .15s ease,background .15s ease,border-color .15s ease; }
@@ -782,13 +798,25 @@
         <div class="profile-balance-top">
           <div>
             <div class="profile-label" data-i18n="profile.balance">Доступный баланс</div>
-            <div class="profile-balance-value"><span id="profileBalanceValue">0</span> <span class="profile-currency">Gram</span></div>
+            <div class="profile-balance-value"><span id="profileBalanceValue">0</span> <span class="profile-currency" id="profileCurrency">TU</span></div>
           </div>
-          <button class="profile-add-funds" type="button" onclick="setStatus('Пополнение пока недоступно')" data-i18n="profile.addFunds">Пополнить</button>
+          <button class="profile-add-funds" type="button" id="btnDeposit" onclick="openDepositModal()">Пополнить</button>
         </div>
         <div class="profile-balance-foot">
-          <div><span data-i18n="profile.currencyLabel">Игровая валюта</span><b>Gram</b></div>
+          <div><span data-i18n="profile.currencyLabel">Игровая валюта</span><b id="currencyLabel">TU</b></div>
+          <button type="button" id="btnWithdraw" class="profile-withdraw-btn" onclick="openWithdrawModal()">Вывести</button>
         </div>
+      </div>
+
+      <div class="wallet-card" id="walletCard">
+        <div class="wallet-card-top">
+          <div>
+            <div class="profile-label">TON-кошелёк</div>
+            <div id="walletAddressLabel" class="wallet-addr">Не привязан</div>
+          </div>
+          <button type="button" class="wallet-connect-btn" id="btnWalletConnect">Подключить</button>
+        </div>
+        <div class="wallet-card-note">1 TU = 1 Gram (TON) при депозите. Ставки списываются с баланса TU.</div>
       </div>
 
       <div class="profile-stats">
@@ -911,7 +939,43 @@
       <span data-i18n="nav.profile">Профиль</span>
     </button>
   </nav>
-<!-- Инфо: как всё работает -->
+<!-- Депозит TU -->
+  <div id="depositModal" class="overlay dim hidden" onclick="if(event.target===this)closeDepositModal()">
+    <div class="sheet wallet-modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between">
+        <div class="text-lg font-bold">Пополнить TU</div>
+        <button class="sheet-close" onclick="closeDepositModal()" aria-label="Close">✕</button>
+      </div>
+      <p class="info-p" style="margin-top:8px">Сумма в TU (1 TU = 1 Gram). После привязки кошелька можно создать заявку на депозит.</p>
+      <input id="depositAmountInput" class="wallet-modal-input" type="number" min="0.1" step="0.1" value="1" placeholder="Сумма" />
+      <div id="depositResult" class="wallet-memo hidden"></div>
+      <div class="wallet-modal-actions">
+        <button type="button" class="wallet-btn-ghost" onclick="closeDepositModal()">Отмена</button>
+        <button type="button" class="wallet-btn-primary" id="depositSubmitBtn" onclick="submitDeposit()">Создать заявку</button>
+      </div>
+      <button type="button" class="wallet-btn-primary hidden" id="depositDevCreditBtn" style="width:100%;margin-top:8px" onclick="devCreditDeposit()">DEV: зачислить сразу</button>
+    </div>
+  </div>
+
+  <!-- Вывод TU -->
+  <div id="withdrawModal" class="overlay dim hidden" onclick="if(event.target===this)closeWithdrawModal()">
+    <div class="sheet wallet-modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between">
+        <div class="text-lg font-bold">Вывести TU</div>
+        <button class="sheet-close" onclick="closeWithdrawModal()" aria-label="Close">✕</button>
+      </div>
+      <p class="info-p" style="margin-top:8px">Средства уйдут на привязанный TON-кошелёк. Обработка заявок — вручную на этом этапе.</p>
+      <input id="withdrawAmountInput" class="wallet-modal-input" type="number" min="0.5" step="0.1" value="1" placeholder="Сумма" />
+      <div class="wallet-modal-actions">
+        <button type="button" class="wallet-btn-ghost" onclick="closeWithdrawModal()">Отмена</button>
+        <button type="button" class="wallet-btn-primary" onclick="submitWithdraw()">Вывести</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Инфо: как всё работает -->
   <div id="infoModal" class="overlay dim hidden" onclick="if(event.target===this)closeInfo()">
     <div class="sheet">
       <div class="sheet-handle"></div>
@@ -1418,12 +1482,115 @@
   const fmt = c => String(+(c / 1000).toFixed(3));
   let balance = 100000, games = 0, best = 0, round = null;
 
+  let currencySymbol = 'TU';
+  let linkedWallet = null;
+  let houseWalletAddr = null;
+  let pendingDepositId = null;
+  let tonConnectUI = null;
+
   function showBalance() {
     const v = +(balance / 1000).toFixed(3);
     const text = Number.isInteger(v) ? v.toFixed(1) : String(v);
     const el = $('tonBalance'); if (el) el.textContent = text;
     const pv = document.getElementById('profileBalanceValue'); if (pv) pv.textContent = text;
+    document.querySelectorAll('.profile-currency, #currencyLabel').forEach(n => {
+      if (n) n.textContent = currencySymbol;
+    });
   }
+
+  function updateWalletUI() {
+    const label = $('walletAddressLabel');
+    const btn = $('btnWalletConnect');
+    if (!label || !btn) return;
+    if (linkedWallet?.address) {
+      label.textContent = linkedWallet.short || linkedWallet.address;
+      label.classList.add('linked');
+      btn.textContent = 'Отвязать';
+      btn.classList.add('linked');
+    } else {
+      label.textContent = 'Не привязан';
+      label.classList.remove('linked');
+      btn.textContent = 'Подключить';
+      btn.classList.remove('linked');
+    }
+  }
+
+  function initTonConnect() {
+    if (tonConnectUI || typeof TON_CONNECT_UI === 'undefined') return;
+    try {
+      tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: `${location.origin}/tonconnect-manifest.json`,
+        buttonRootId: null
+      });
+      tonConnectUI.onStatusChange(wallet => {
+        if (wallet?.account?.address) {
+          // raw address may be 0:... — сервер ждёт EQ/UQ; отправляем friendly если есть
+          const addr = wallet.account.address;
+          tradeupSocket.emit('wallet:link', { address: addr });
+        }
+      });
+    } catch (e) {
+      console.warn('TonConnect init failed', e);
+    }
+  }
+
+  window.openDepositModal = function () {
+    if (!linkedWallet) {
+      alert('Сначала привяжите TON-кошелёк в профиле.');
+      return;
+    }
+    pendingDepositId = null;
+    $('depositResult')?.classList.add('hidden');
+    $('depositDevCreditBtn')?.classList.add('hidden');
+    $('depositModal')?.classList.remove('hidden');
+  };
+  window.closeDepositModal = function () { $('depositModal')?.classList.add('hidden'); };
+  window.openWithdrawModal = function () {
+    if (!linkedWallet) {
+      alert('Сначала привяжите TON-кошелёк.');
+      return;
+    }
+    $('withdrawModal')?.classList.remove('hidden');
+  };
+  window.closeWithdrawModal = function () { $('withdrawModal')?.classList.add('hidden'); };
+
+  window.submitDeposit = function () {
+    const raw = parseFloat($('depositAmountInput')?.value || '0');
+    const amount = Math.round(raw * 1000);
+    if (!amount || amount < 100) return alert('Минимум 0.1 TU');
+    tradeupSocket.emit('deposit:create', { amount });
+  };
+  window.devCreditDeposit = function () {
+    if (!pendingDepositId) return;
+    tradeupSocket.emit('deposit:devCredit', { id: pendingDepositId });
+  };
+  window.submitWithdraw = function () {
+    const raw = parseFloat($('withdrawAmountInput')?.value || '0');
+    const amount = Math.round(raw * 1000);
+    if (!amount || amount < 500) return alert('Минимум 0.5 TU');
+    tradeupSocket.emit('withdraw:create', { amount });
+  };
+
+  document.getElementById('btnWalletConnect')?.addEventListener('click', async () => {
+    if (linkedWallet) {
+      tradeupSocket.emit('wallet:unlink');
+      try { await tonConnectUI?.disconnect(); } catch (_) {}
+      return;
+    }
+    initTonConnect();
+    if (!tonConnectUI) {
+      // fallback: ручной ввод адреса
+      const addr = prompt('Вставьте TON-адрес кошелька (UQ… / EQ…):');
+      if (addr) tradeupSocket.emit('wallet:link', { address: addr.trim() });
+      return;
+    }
+    try {
+      await tonConnectUI.openModal();
+    } catch (e) {
+      const addr = prompt('TonConnect недоступен. Вставьте адрес вручную:');
+      if (addr) tradeupSocket.emit('wallet:link', { address: addr.trim() });
+    }
+  });
 
   // Seeded RNG — одинаковый seed = одинаковые свечи у всех клиентов
   let _seed = 1;
@@ -2186,6 +2353,7 @@
     authGate.classList.add('hidden');
     accessToggle.classList.toggle('visible', isTradeUpAdmin);
     setStatus(t('trade.connected', 'Подключено. Сделайте ставку'));
+    initTonConnect();
   });
 
   tradeupSocket.on('access:state', data => {
@@ -2241,11 +2409,44 @@
   });
 
 
-  // Balance from server (milli-units)
+  // Balance + wallet from server
   tradeupSocket.on('wallet:state', data => {
     if (demoMode) return;
     balance = data.balance;
+    if (data.currency) currencySymbol = data.currency;
+    linkedWallet = data.wallet || null;
+    houseWalletAddr = data.houseWallet || null;
     showBalance();
+    updateWalletUI();
+  });
+  tradeupSocket.on('wallet:linked', data => {
+    linkedWallet = { address: data.address, short: data.short };
+    updateWalletUI();
+  });
+  tradeupSocket.on('wallet:unlinked', () => {
+    linkedWallet = null;
+    updateWalletUI();
+  });
+  tradeupSocket.on('deposit:created', data => {
+    pendingDepositId = data.id;
+    const box = $('depositResult');
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = `Заявка <b>${data.id.slice(0, 8)}</b><br>` +
+        `Сумма: <b>${fmt(data.amount)} ${data.currency || 'TU'}</b><br>` +
+        (data.to ? `Куда: <code>${data.to}</code><br>` : 'HOUSE_WALLET не задан на сервере.<br>') +
+        `Memo: <code>${data.memo}</code>`;
+    }
+    // В dev показываем кнопку мгновенного зачисления
+    $('depositDevCreditBtn')?.classList.remove('hidden');
+  });
+  tradeupSocket.on('deposit:credited', data => {
+    alert(`Зачислено ${fmt(data.amount)} TU`);
+    closeDepositModal();
+  });
+  tradeupSocket.on('withdraw:created', data => {
+    alert(`Заявка на вывод ${fmt(data.amount)} TU → ${data.short || data.to}\nСтатус: pending`);
+    closeWithdrawModal();
   });
 
   // --- Таймер раунда: единственный источник времени — сервер ---
